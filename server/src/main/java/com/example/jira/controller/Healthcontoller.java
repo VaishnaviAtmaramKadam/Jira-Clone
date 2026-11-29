@@ -32,7 +32,16 @@ public class Healthcontoller {
             }
             return "MongoDB connected Successfully";
         } catch (RuntimeException exception) {
-            return "MongoDB connection unavailable";
+            String uri = System.getenv("SPRING_DATA_MONGODB_URI");
+            String hostInfo = "";
+            if (uri != null && !uri.isEmpty()) {
+                try {
+                    hostInfo = "; URI host: " + new java.net.URI(uri).getHost();
+                } catch (Exception e) {
+                    hostInfo = "; URI host: unknown";
+                }
+            }
+            return "MongoDB connection failed" + hostInfo + "; exception: " + exception.getClass().getSimpleName();
         }
     }
 }
