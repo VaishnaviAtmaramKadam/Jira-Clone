@@ -1,0 +1,40 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Next.js
+client/.next/
+client/out/
+client/build/
+
+# Java / Maven
+server/target/
+*.class
+
+# IDE and editor
+.idea/
+.vscode/
+*.iml
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+hs_err_pid*.log
+
+# Uploaded files (runtime storage)
+server/uploads/
+
+# Backup files
+*.backup.tsx
+server/backups/

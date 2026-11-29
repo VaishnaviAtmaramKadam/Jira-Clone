@@ -1,0 +1,196 @@
+package com.example.jira.service;
+
+// Cleaned imports
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.example.jira.model.Notification;
+import com.example.jira.model.User;
+import com.example.jira.repository.NotificationRepository;
+import com.example.jira.repository.UserRepository;
+import com.example.jira.service.EmailService;
+
+@Service
+public class NotificationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
+
+    private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
+    private final WebSocketBroadcastService broadcastService;
+    private final WebSocketOutboxService outboxService;
+
+    // Primary constructor used by Spring
+    @Autowired
+    public NotificationService(
+            NotificationRepository notificationRepository,
+            @Nullable WebSocketBroadcastService broadcastService,
+            @Nullable WebSocketOutboxService outboxService,
+            @Nullable EmailService emailService,
+            @Nullable UserRepository userRepository) {
+        this.notificationRepository = notificationRepository;
+        this.broadcastService = broadcastService;
+        this.outboxService = outboxService;
+        this.emailService = emailService;
+        this.userRepository = userRepository;
+    }
+
+    // Legacy constructors for backward compatibility (delegate to primary)
+    public NotificationService(NotificationRepository notificationRepository,
+                               @Nullable WebSocketBroadcastService broadcastService) {
+        this(notificationRepository, broadcastService, null, null, null);
+    }
+
+    public NotificationService(NotificationRepository notificationRepository,
+                               @Nullable WebSocketBroadcastService broadcastService,
+                               @Nullable WebSocketOutboxService outboxService) {
+        this(notificationRepository, broadcastService, outboxService, null, null);
+    }
+
+    @Transactional
+    public Notification notify(
+            String recipientUserId,
+            String actorUserId,
+            String type,
+            String message,
+            String relatedIssueId,
+            String projectId) {
+
+        if (recipientUserId == null || recipientUserId.isBlank()) {
+            return null;
+        }
+
+        String normRecipient = recipientUserId.trim();
+        String normActor = actorUserId != null ? actorUserId.trim() : null;
+
+        // Prevent self‑notifications except for assignment/unblock
+        if (normActor != null && normActor.equalsIgnoreCase(normRecipient)
+                && !"ISSUE_ASSIGNED".equalsIgnoreCase(type)
+                && !"TASK_UNBLOCKED".equalsIgnoreCase(type)) {
+            logger.debug("Suppressed notification to {} because actor is the same user for type: {}", normRecipient, type);
+            return null;
+        }
+
+        Notification notification = new Notification(
+                normRecipient,
+                normActor,
+                type != null ? type : "GENERAL",
+                message != null ? message : "",
+                relatedIssueId,
+                projectId
+        );
+        notification.setCreatedAt(Instant.now());
+        notification.setRead(false);
+
+        Notification saved = notificationRepository.save(notification);
+        logger.info("Saved notification [{}] for recipient: {} (actor: {}, type: {})", saved.getId(), normRecipient, normActor, type);
+
+        // In‑app/WebSocket delivery
+        if (broadcastService != null) {
+            if (outboxService != null) {
+                outboxService.recordNotification(normRecipient, saved);
+            } else {
+                sendAfterCommit(normRecipient, saved);
+            }
+        }
+
+        // Email delivery for assignment and mention
+        if (emailService != null && ("ISSUE_ASSIGNED".equalsIgnoreCase(type) || "USER_MENTIONED".equalsIgnoreCase(type))) {
+            try {
+                if (userRepository != null) {
+                    User recipient = userRepository.findById(new ObjectId(normRecipient)).orElse(null);
+                    if (recipient != null && recipient.getEmail() != null && !recipient.getEmail().isBlank()) {
+                        String subject = "Jira Notification - " + type.replace('_', ' ');
+                        String body = "<p>" + (message != null ? message : "") + "</p>";
+                        emailService.sendEmail(recipient.getEmail(), subject, body);
+                    }
+                }
+            } catch (Exception e) {
+                logger.warn("Email sending failed for notification {}: {}", saved.getId(), e.getMessage());
+            }
+        }
+
+        return saved;
+    }
+
+    private void sendAfterCommit(String recipientUserId, Notification notification) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    broadcastService.sendNotification(recipientUserId, notification);
+                }
+            });
+        } else {
+            broadcastService.sendNotification(recipientUserId, notification);
+        }
+    }
+
+    public List<Notification> getNotificationsForUser(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return Collections.emptyList();
+        }
+        return notificationRepository.findByRecipientUserIdOrderByCreatedAtDesc(userId.trim());
+    }
+
+    public long getUnreadCountForUser(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return 0;
+        }
+        return notificationRepository.countByRecipientUserIdAndIsReadFalse(userId.trim());
+    }
+
+    public Notification markAsRead(String notificationId, String userId) {
+        if (notificationId == null || !ObjectId.isValid(notificationId)) {
+            throw new IllegalArgumentException("Invalid notification ID");
+        }
+        if (userId == null || userId.isBlank()) {
+            throw new SecurityException("Unauthorized: Valid user ID required");
+        }
+        Notification notification = notificationRepository.findById(new ObjectId(notificationId))
+                .orElseThrow(() -> new IllegalArgumentException("Notification not found"));
+        if (!notification.getRecipientUserId().equalsIgnoreCase(userId.trim())) {
+            throw new SecurityException("Forbidden: You cannot modify another user's notification");
+        }
+        notification.setRead(true);
+        return notificationRepository.save(notification);
+    }
+
+    public int markAllAsRead(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new SecurityException("Unauthorized: Valid user ID required");
+        }
+        List<Notification> unread = notificationRepository.findByRecipientUserIdAndIsReadFalse(userId.trim());
+        for (Notification n : unread) {
+            n.setRead(true);
+        }
+        notificationRepository.saveAll(unread);
+        return unread.size();
+    }
+
+    public void deleteNotification(String notificationId, String userId) {
+        if (notificationId == null || !ObjectId.isValid(notificationId)) {
+            throw new IllegalArgumentException("Invalid notification ID");
+        }
+        if (userId == null || userId.isBlank()) {
+            throw new SecurityException("Unauthorized: Valid user ID required");
+        }
+        Notification notification = notificationRepository.findById(new ObjectId(notificationId))
+                .orElseThrow(() -> new IllegalArgumentException("Notification not found"));
+        if (!notification.getRecipientUserId().equalsIgnoreCase(userId.trim())) {
+            throw new SecurityException("Forbidden: You cannot delete another user's notification");
+        }
+        notificationRepository.delete(notification);
+    }
+}
