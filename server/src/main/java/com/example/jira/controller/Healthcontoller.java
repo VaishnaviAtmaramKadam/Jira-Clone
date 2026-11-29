@@ -21,6 +21,7 @@ public class Healthcontoller {
         this.mongoTemplate = mongoTemplate;
     }
 
+    // ----- Diagnostic logger -------------------------------------------------
     private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
 
     @Value("${spring.data.mongodb.uri:}")
@@ -32,9 +33,10 @@ public class Healthcontoller {
             LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
             return;
         }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
+        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?://[^:@]+:)[^@]+(@.*)", "$1****$2");
         LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
     }
+    // -----------------------------------------------------------------------
 
     @GetMapping("/health")
     public String healthcheck() {
@@ -45,172 +47,22 @@ public class Healthcontoller {
                 try {
                     String host = new java.net.URI(uri).getHost();
                     return "MongoDB connected Successfully; URI host: " + host;
-                }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    } catch (Exception e) {
+                } catch (Exception e) {
                     return "MongoDB connected Successfully; URI host: unknown";
                 }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
             }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
             return "MongoDB connected Successfully";
-        }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    } catch (RuntimeException exception) {
+        } catch (RuntimeException exception) {
             String uri = System.getenv("SPRING_DATA_MONGODB_URI");
             String hostInfo = "";
             if (uri != null && !uri.isEmpty()) {
                 try {
                     hostInfo = "; URI host: " + new java.net.URI(uri).getHost();
-                }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    } catch (Exception e) {
+                } catch (Exception e) {
                     hostInfo = "; URI host: unknown";
                 }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
             }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
             return "MongoDB connection failed" + hostInfo + "; exception: " + exception.getClass().getSimpleName();
         }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
-    }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
     }
 }
-
-    private static final Logger LOG = LoggerFactory.getLogger(Healthcontoller.class);
-
-    @Value("${spring.data.mongodb.uri:}")
-    private String mongoUri;
-
-    @PostConstruct
-    void logMongoUri() {
-        if (mongoUri == null || mongoUri.isBlank()) {
-            LOG.warn("MongoDB URI is not set – Spring will fall back to the default (localhost:27017).");
-            return;
-        }
-        String sanitized = mongoUri.replaceAll("(mongodb(?:\\+srv)?:\\/\\/[^:@]+:)[^@]+(@.*)", "$1****$2");
-        LOG.info("Effective MongoDB URI (password masked): {}", sanitized);
-    }
