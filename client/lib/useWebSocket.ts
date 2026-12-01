@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Client, IMessage, StompSubscription } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
-import { getValidAuthToken } from "./authUtils";
+import { clearAuthStorage, getValidAuthToken } from "./authUtils";
 
 export interface WebSocketEventPayload<T = any> {
   eventId: string;
@@ -98,6 +98,7 @@ export const useWebSocket = ({
     }
 
     const baseUrl =
+      process.env.NEXT_PUBLIC_BACKEND_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
       process.env.API_BASE_URL ||
       "http://localhost:8080";
@@ -354,15 +355,24 @@ export const useWebSocket = ({
         setPresenceState("disconnected");
       }
 
-      const errorMessage = frame.headers?.["message"] || "";
+      const errorMessage =
+        `${frame.headers?.["message"] || ""} ${frame.body || ""}`;
+      const normalizedErrorMessage = errorMessage.toLowerCase();
 
       console.error("[WebSocket] STOMP error:", errorMessage, frame.body);
 
       if (
-        errorMessage.includes("Forbidden") ||
-        errorMessage.includes("Unauthorized") ||
-        errorMessage.includes("does not have access") ||
-        errorMessage.includes("JWT")
+        normalizedErrorMessage.includes("unauthorized") ||
+        normalizedErrorMessage.includes("jwt")
+      ) {
+        clearAuthStorage();
+        window.location.href = "/login?expired=true";
+        return;
+      }
+
+      if (
+        normalizedErrorMessage.includes("forbidden") ||
+        normalizedErrorMessage.includes("does not have access")
       ) {
         console.warn(
           `[WebSocket] Access denied for project ${projectId}. Stopping reconnection to prevent loop.`
