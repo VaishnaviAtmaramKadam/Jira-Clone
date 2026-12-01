@@ -250,11 +250,25 @@ public class Projectcontroller {
         return projectrepository.save(project);
     }
 
-    // GET ALL PROJECTS
+    // GET ACCESSIBLE PROJECTS
     @GetMapping
-    public List<Project> getAllProjects() {
+    public List<Project> getAllProjects(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        String actorId = extractActorId(authHeader);
+        if (actorId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Valid token required");
+        }
 
-        return projectrepository.findAll();
+        User actor = userRepository.findById(new ObjectId(actorId)).orElse(null);
+        if (actor == null || !actor.isActive()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Active user required");
+        }
+
+        return projectrepository.findAll().stream()
+                .filter(project -> matchesProjectIdentity(project.getOwnerId(), actor)
+                        || (project.getMemberIds() != null && project.getMemberIds().stream()
+                        .anyMatch(memberId -> matchesProjectIdentity(memberId, actor))))
+                .toList();
     }
 
     // GET PROJECT DETAILS

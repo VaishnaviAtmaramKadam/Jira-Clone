@@ -91,6 +91,32 @@ class ProjectControllerTest {
     }
 
     @Test
+    void getAllProjectsReturnsOnlyProjectsOwnedByOrSharedWithAuthenticatedUser() {
+        Project memberProject = new Project();
+        memberProject.setOwnerId(new ObjectId().toHexString());
+        memberProject.setMemberIds(List.of(ownerId));
+        Project unrelatedProject = new Project();
+        unrelatedProject.setOwnerId(new ObjectId().toHexString());
+
+        when(projectRepository.findAll())
+                .thenReturn(List.of(project, memberProject, unrelatedProject));
+
+        List<Project> projects = projectController.getAllProjects(ownerAuthHeader());
+
+        assertEquals(List.of(project, memberProject), projects);
+    }
+
+    @Test
+    void getAllProjectsRejectsMissingAuthentication() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> projectController.getAllProjects(null));
+
+        assertEquals(401, exception.getStatusCode().value());
+        verify(projectRepository, never()).findAll();
+    }
+
+    @Test
     void testAddMember_ExistingUser_SuccessfullyAdded() {
         ObjectId existingUserId = new ObjectId();
         User existingUser = new User();

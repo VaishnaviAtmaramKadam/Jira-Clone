@@ -21,13 +21,14 @@ import { Button } from "./ui/button";
 import CreateIssuemodel from "./CreateIssuemodel";
 import NotificationBell from "./NotificationBell";
 import { useAuth } from "@/lib/AuthContext";
+import type { Project } from "@/lib/AuthContext";
 import axiosInstance from "@/lib/Axiosinstance";
 import { getAvatarUrl } from "@/lib/utils";
 
 const Sidebar = () => {
   const router = useRouter();
   const { user, logout, selectedProject, setSelectedProject } = useAuth();
-  const [project, setProject] = useState([]);
+  const [project, setProject] = useState<Project[]>([]);
   const [loading, setloading] = useState(false);
   const [showprojectmenu, setShowprojectmenu] = useState(false);
   const [showcreateissuemodel, setShowcreateissuemodel] = useState(false);
@@ -36,10 +37,7 @@ const Sidebar = () => {
     const fetchProjects = async () => {
       try {
         const res = await axiosInstance.get("/api/projects");
-        const userProjects = res.data.filter(
-          (project: any) =>
-            project.ownerId === user.id || project.memberIds?.includes(user.id),
-        );
+        const userProjects = Array.isArray(res.data) ? res.data : [];
         setProject(userProjects);
         const isSelectedValid =
           selectedProject &&

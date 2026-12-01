@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { Project } from "@/lib/AuthContext";
 import { useAuth } from "@/lib/AuthContext";
 import axiosInstance from "@/lib/Axiosinstance";
 import { Calendar, Plus, Users } from "lucide-react";
@@ -19,17 +20,14 @@ import React, { useEffect, useState } from "react";
 const page = () => {
   const router = useRouter();
   const { user, setSelectedProject } = useAuth();
-  const [project, setProject] = useState([]);
+  const [project, setProject] = useState<Project[]>([]);
   const [issuesbyproject, setissuesbyproject] = useState<any>({});
   const [loading, setloading] = useState(false);
   const fetchproject = async () => {
     try {
       setloading(true);
-      const res = await axiosInstance.get("api/projects");
-      const userproject = res.data?.filter(
-        (p: any) => p.ownerId === user?.id || p.memberIds.includes(user?.id),
-      );
-      setProject(userproject);
+      const res = await axiosInstance.get("/api/projects");
+      setProject(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
       console.error(error);
     } finally {
