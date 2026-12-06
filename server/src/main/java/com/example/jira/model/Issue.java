@@ -1,12 +1,14 @@
 package com.example.jira.model;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Document(collection = "issues")
@@ -24,6 +26,9 @@ public class Issue {
 
     private String projectId;
     private String sprintId;
+
+    // Due Date / Deadline
+    private LocalDate dueDate;
 
     private String reporterId;
     private String assigneeId;
@@ -293,5 +298,21 @@ public class Issue {
 
     public void setRemainingEstimateBaselineMinutes(Integer remainingEstimateBaselineMinutes) {
         this.remainingEstimateBaselineMinutes = remainingEstimateBaselineMinutes;
+    }
+
+    private boolean dueDateExplicitlySet = false;
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
+        this.dueDateExplicitlySet = true;
+    }
+
+    @JsonIgnore
+    public boolean isDueDateExplicitlySet() {
+        return dueDateExplicitlySet;
     }
 }

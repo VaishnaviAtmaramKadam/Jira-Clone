@@ -244,10 +244,8 @@ const Page = () => {
         }
       );
 
-      // Backend returns { message, user }
-      const newUser = response.data?.user;
-
-      const newUserId = newUser?.id || newUser?._id;
+      // Signup returns the created user directly.
+      const newUserId = response.data?.id;
 
       if (!newUserId) {
         throw new Error("User ID was not returned by signup API.");

@@ -195,6 +195,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editDueDate, setEditDueDate] = useState("");
 
   // Delete Confirmation
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -315,6 +316,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         setLocalIssue(freshIssue);
         setEditTitle(freshIssue.title || "");
         setEditDescription(freshIssue.description || "");
+        setEditDueDate(freshIssue.dueDate || "");
 
         // Pre-fill estimate inputs
         setOriginalEstimateInput(
@@ -585,7 +587,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   };
 
   /* =====================
-     Title & Description Save Handler
+    Title & Description Save Handler
   ===================== */
   const handleSaveTitleAndDesc = async () => {
     if (!localIssue || !editTitle.trim()) return;
@@ -596,6 +598,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
       const res = await axiosInstance.put(`/api/issues/${localIssue.id}`, {
         title: editTitle.trim(),
         description: editDescription,
+        dueDate: editDueDate || null,
         type: localIssue.type,
         priority: localIssue.priority,
         status: localIssue.status,
@@ -1281,6 +1284,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
                 setIsEditingTitleAndDesc(true);
                 setEditTitle(localIssue?.title || "");
                 setEditDescription(localIssue?.description || "");
+                setEditDueDate(localIssue?.dueDate || "");
               }}
               className="h-9 px-3 text-sm font-semibold border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center gap-2"
             >
@@ -1452,6 +1456,22 @@ const IssueModel: React.FC<IssueModelProps> = ({
                       className="text-sm border-[#DFE1E6] bg-white focus-visible:ring-[#0052CC]"
                     />
                   </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase text-[#5E6C84] mb-1 block">
+                      Due Date
+                    </label>
+                    <Input
+                      type="date"
+                      value={editDueDate}
+                      onChange={(e) => setEditDueDate(e.target.value)}
+                      className="h-9 border-[#DFE1E6] bg-white focus-visible:ring-[#0052CC]"
+                    />
+                    <p className="text-xs text-[#5E6C84] mt-1">
+                      Leave empty to remove the due date.
+                    </p>
+                  </div>
+
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"
@@ -1468,6 +1488,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
                         setIsEditingTitleAndDesc(false);
                         setEditTitle(localIssue.title || "");
                         setEditDescription(localIssue.description || "");
+                        setEditDueDate(localIssue.dueDate || "");
                       }}
                       disabled={isSavingEdit}
                     >

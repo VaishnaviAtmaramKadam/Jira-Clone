@@ -39,6 +39,7 @@ const CreateIssuemodel: React.FC<CreateIssueModalProps> = ({
     assigneeId: "",
     parentIssueId: defaultParentIssueId || "",
     originalEstimate: "",
+    dueDate: "",
   });
 
   // Reset form when modal opens or defaults change
@@ -52,6 +53,7 @@ const CreateIssuemodel: React.FC<CreateIssueModalProps> = ({
         assigneeId: "",
         parentIssueId: defaultParentIssueId || "",
         originalEstimate: "",
+        dueDate: "",
       });
       setError("");
     }
@@ -145,6 +147,7 @@ const CreateIssuemodel: React.FC<CreateIssueModalProps> = ({
         originalEstimateMinutes: estimateMinutes,
         remainingEstimateMinutes: estimateMinutes,
         timeSpentMinutes: 0,
+        dueDate: formData.dueDate || null,
       };
 
       if (formData.type === "SUBTASK") {
@@ -184,8 +187,8 @@ const CreateIssuemodel: React.FC<CreateIssueModalProps> = ({
             </div>
           )}
 
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-[#172B4D]">
+          
+          <div className="space-y-2"> <label className="text-sm font-semibold text-[#172B4D]">
               Issue Title *
             </label>
             <Input
@@ -281,6 +284,23 @@ const CreateIssuemodel: React.FC<CreateIssueModalProps> = ({
             />
           </div>
 
+                    {/* Due Date */}
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-[#172B4D]">
+              Due Date (optional)
+            </label>
+            <Input
+              type="date"
+              name="dueDate"
+              className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+              value={formData.dueDate}
+              onChange={handleChange}
+            />
+            <p className="text-xs text-[#5E6C84]">
+              Set a deadline for completing this issue.
+            </p>
+          </div>
+          
           {/* Parent Issue Selection (Shown when type is SUBTASK) */}
           {formData.type === "SUBTASK" && (
             <div className="space-y-2 rounded-md bg-[#F4F5F7] p-3 border border-[#DFE1E6]">
