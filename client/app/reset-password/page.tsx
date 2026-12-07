@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
@@ -20,7 +21,6 @@ import {
   EyeOff,
   FolderKanban,
   KeyRound,
-  Lock,
 } from "lucide-react";
 
 const ResetPasswordContent = () => {
@@ -39,12 +39,15 @@ const ResetPasswordContent = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  // Verify token validity on initial render
   useEffect(() => {
+    let cancelled = false;
+
     if (!token) {
       setIsVerifying(false);
       setIsTokenValid(false);
-      setError("No reset token provided. Please check the link from your email.");
+      setError(
+        "No reset token provided. Please check the link from your email."
+      );
       return;
     }
 
@@ -53,6 +56,9 @@ const ResetPasswordContent = () => {
         const res = await axiosInstance.get(
           `/api/users/verify-reset-token?token=${encodeURIComponent(token)}`
         );
+
+        if (cancelled) return;
+
         if (res.data?.valid) {
           setIsTokenValid(true);
           setError("");
@@ -62,24 +68,32 @@ const ResetPasswordContent = () => {
             "This password reset link is invalid or has expired (links expire after 15 minutes). Please request a new link."
           );
         }
-      } catch (err) {
+      } catch {
+        if (cancelled) return;
+
         setIsTokenValid(false);
         setError(
           "Unable to verify password reset link. It may be expired or already used."
         );
       } finally {
-        setIsVerifying(false);
+        if (!cancelled) {
+          setIsVerifying(false);
+        }
       }
     };
 
     checkToken();
+
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
-    if (!newPassword || newPassword.length < 6) {
+    if (newPassword.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
     }
@@ -89,14 +103,18 @@ const ResetPasswordContent = () => {
       return;
     }
 
+    if (isSubmitting) return;
+
     try {
       setIsSubmitting(true);
+
       await axiosInstance.post("/api/users/reset-password", {
         token,
         newPassword,
       });
 
       setSuccess(true);
+
       setTimeout(() => {
         router.push("/login");
       }, 3000);
@@ -112,100 +130,118 @@ const ResetPasswordContent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F4F5F7] via-[#DEEBFF] to-[#EAE6FF] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-xl border-none">
-        <CardHeader className="text-center pb-4">
-          <div className="flex justify-center mb-3">
-            <div className="h-12 w-12 rounded-xl bg-[#0052CC] text-white flex items-center justify-center shadow-lg">
-              <FolderKanban className="h-6 w-6" />
+    <main className="flex min-h-screen items-center justify-center overflow-y-auto bg-gradient-to-br from-[#F4F5F7] via-[#DEEBFF] to-[#EAE6FF] px-3 py-8 sm:px-6 sm:py-10">
+      <Card className="w-full max-w-md border-none shadow-lg sm:shadow-xl">
+        <CardHeader className="space-y-3 pb-4 text-center sm:space-y-4 sm:pb-6">
+          <div className="mb-1 flex justify-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0052CC] text-white shadow-lg sm:h-14 sm:w-14">
+              <FolderKanban className="h-6 w-6 sm:h-7 sm:w-7" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold text-[#172B4D]">
+
+          <CardTitle className="text-xl font-bold text-[#172B4D] sm:text-2xl">
             Reset Your Password
           </CardTitle>
-          <CardDescription className="text-xs text-[#5E6C84]">
-            Choose a new, strong password to secure your Jira account
+
+          <CardDescription className="text-xs leading-relaxed text-[#5E6C84] sm:text-sm">
+            Choose a new, strong password to secure your Jira account.
           </CardDescription>
         </CardHeader>
 
-        <CardContent>
-          {/* Loading verification state */}
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           {isVerifying ? (
-            <div className="flex flex-col items-center justify-center py-8 space-y-3">
+            <div className="flex flex-col items-center justify-center space-y-3 py-8">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0052CC] border-t-transparent" />
-              <p className="text-xs text-[#5E6C84]">
+              <p className="text-center text-xs text-[#5E6C84] sm:text-sm">
                 Verifying password reset link...
               </p>
             </div>
           ) : success ? (
-            /* Success confirmation state */
             <div className="space-y-4 py-4 text-center">
-              <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
+
               <div>
-                <h3 className="text-base font-bold text-[#172B4D]">
+                <h3 className="text-base font-bold text-[#172B4D] sm:text-lg">
                   Password Reset Successful!
                 </h3>
-                <p className="text-xs text-[#5E6C84] mt-1">
-                  Your password has been securely updated. Redirecting you to login in 3 seconds...
+
+                <p className="mt-2 text-xs leading-relaxed text-[#5E6C84] sm:text-sm">
+                  Your password has been securely updated. Redirecting you to
+                  login in 3 seconds...
                 </p>
               </div>
+
               <Button
-                className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-9"
+                className="h-10 w-full bg-[#0052CC] text-xs text-white hover:bg-[#0747A6] sm:text-sm"
                 onClick={() => router.push("/login")}
               >
                 Go to Login Now
-                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
           ) : !isTokenValid ? (
-            /* Invalid or expired token error state */
             <div className="space-y-4 py-2">
-              <div className="flex items-start gap-2.5 rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-800">
-                <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
+              <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-red-800 sm:text-sm">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+
+                <div className="min-w-0 space-y-1">
                   <p className="font-bold">Link Invalid or Expired</p>
-                  <p>{error}</p>
+                  <p className="break-words">{error}</p>
                 </div>
               </div>
+
               <Button
-                className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-9"
+                className="h-10 w-full bg-[#0052CC] text-xs text-white hover:bg-[#0747A6]"
                 onClick={() => router.push("/login")}
               >
                 Back to Login
               </Button>
             </div>
           ) : (
-            /* Valid token: Reset password form */
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2.5 text-xs text-red-800">
-                  <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
-                  <span>{error}</span>
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-red-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <span className="break-words">{error}</span>
                 </div>
               )}
 
-              <div>
-                <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+              <div className="space-y-2">
+                <label
+                  htmlFor="new-password"
+                  className="block text-xs font-semibold text-[#172B4D]"
+                >
                   New Password
                 </label>
+
                 <div className="relative">
                   <Input
+                    id="new-password"
                     type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
                       setError("");
                     }}
                     placeholder="Enter at least 6 characters"
-                    className="h-9 text-xs pr-9 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                    minLength={6}
+                    className="h-10 w-full border-[#DFE1E6] pr-10 text-sm focus-visible:ring-[#0052CC]"
                     required
                   />
+
                   <button
                     type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={
+                      showNewPassword ? "Hide new password" : "Show new password"
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
                     {showNewPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -216,26 +252,39 @@ const ResetPasswordContent = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+              <div className="space-y-2">
+                <label
+                  htmlFor="confirm-password"
+                  className="block text-xs font-semibold text-[#172B4D]"
+                >
                   Confirm New Password
                 </label>
+
                 <div className="relative">
                   <Input
+                    id="confirm-password"
                     type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
                       setError("");
                     }}
                     placeholder="Re-enter your new password"
-                    className="h-9 text-xs pr-9 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                    minLength={6}
+                    className="h-10 w-full border-[#DFE1E6] pr-10 text-sm focus-visible:ring-[#0052CC]"
                     required
                   />
+
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -248,18 +297,20 @@ const ResetPasswordContent = () => {
 
               <Button
                 type="submit"
-                disabled={isSubmitting || !newPassword || !confirmPassword}
-                className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-9 shadow transition-colors"
+                disabled={
+                  isSubmitting || !newPassword || !confirmPassword
+                }
+                className="h-10 w-full bg-[#0052CC] text-xs text-white shadow transition-colors hover:bg-[#0747A6] sm:text-sm"
               >
-                <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+                <KeyRound className="mr-2 h-4 w-4" />
                 {isSubmitting ? "Resetting Password..." : "Reset Password"}
               </Button>
 
-              <div className="text-center pt-2">
+              <div className="pt-2 text-center">
                 <button
                   type="button"
                   onClick={() => router.push("/login")}
-                  className="text-xs text-[#0052CC] hover:underline"
+                  className="text-xs text-[#0052CC] hover:underline sm:text-sm"
                 >
                   Remember your password? Log in
                 </button>
@@ -268,7 +319,7 @@ const ResetPasswordContent = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 };
 
@@ -276,7 +327,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center">
+        <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7]">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0052CC] border-t-transparent" />
         </div>
       }

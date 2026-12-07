@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -25,20 +26,16 @@ import axiosInstance from "@/lib/Axiosinstance";
 import { getAvatarUrl } from "@/lib/utils";
 import {
   AlertCircle,
-  AlertTriangle,
   Camera,
   CheckCircle2,
   Eye,
   EyeOff,
-  FileImage,
   Key,
   Lock,
   Mail,
   RefreshCw,
   Save,
-  Send,
   ShieldCheck,
-  Trash2,
   Upload,
   User as UserIcon,
   X,
@@ -59,13 +56,13 @@ const ALLOWED_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ];
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 const ProfilePage = () => {
   const router = useRouter();
   const { user, updateUser, logout } = useAuth();
 
-  // Profile Form State
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [group, setGroup] = useState("");
@@ -73,7 +70,6 @@ const ProfilePage = () => {
   const [profileSuccess, setProfileSuccess] = useState("");
   const [profileError, setProfileError] = useState("");
 
-  // Email Verification State
   const [tokenInput, setTokenInput] = useState("");
   const [showTokenInput, setShowTokenInput] = useState(false);
   const [verifyingToken, setVerifyingToken] = useState(false);
@@ -82,13 +78,11 @@ const ProfilePage = () => {
   const [resendingEmail, setResendingEmail] = useState(false);
   const [cancelingEmail, setCancelingEmail] = useState(false);
 
-  // Account Deactivation State
   const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
   const [deactivatePassword, setDeactivatePassword] = useState("");
   const [deactivateError, setDeactivateError] = useState("");
   const [deactivating, setDeactivating] = useState(false);
 
-  // Avatar Modal State
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [customAvatarUrl, setCustomAvatarUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -97,7 +91,6 @@ const ProfilePage = () => {
   const [avatarSaving, setAvatarSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Password Change Form State
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -127,7 +120,6 @@ const ProfilePage = () => {
     }
   }, []);
 
-  // Clean up object URL to prevent memory leaks
   useEffect(() => {
     return () => {
       if (filePreview) {
@@ -138,13 +130,12 @@ const ProfilePage = () => {
 
   if (!user) {
     return (
-      <div className="flex h-64 items-center justify-center p-6 text-sm text-[#5E6C84]">
+      <div className="flex min-h-64 items-center justify-center p-4 text-sm text-[#5E6C84]">
         Please sign in to view your profile settings.
       </div>
     );
   }
 
-  // Handle Profile Update
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError("");
@@ -170,6 +161,7 @@ const ProfilePage = () => {
       });
 
       updateUser(res.data);
+
       if (res.data.pendingEmail) {
         setProfileSuccess(
           `Profile details saved. A verification token has been generated for ${res.data.pendingEmail}. Please verify to complete updating your email address.`
@@ -189,18 +181,23 @@ const ProfilePage = () => {
     }
   };
 
-  // Email Verification Handlers
   const handleVerifyEmailToken = async (tokenToVerify?: string) => {
     const tok = tokenToVerify || tokenInput.trim();
+
     if (!tok) {
       setEmailVerificationError("Please enter the verification token.");
       return;
     }
+
     try {
       setVerifyingToken(true);
       setEmailVerificationError("");
       setEmailVerificationMsg("");
-      const res = await axiosInstance.post("/api/users/verify-email", { token: tok });
+
+      const res = await axiosInstance.post("/api/users/verify-email", {
+        token: tok,
+      });
+
       updateUser(res.data);
       setEmail(res.data.email);
       setTokenInput("");
@@ -209,7 +206,9 @@ const ProfilePage = () => {
     } catch (err: any) {
       console.error("Email verification failed", err);
       setEmailVerificationError(
-        err.response?.data?.message || err.response?.data?.error || "Invalid or expired verification token."
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Invalid or expired verification token."
       );
     } finally {
       setVerifyingToken(false);
@@ -220,12 +219,19 @@ const ProfilePage = () => {
     try {
       setResendingEmail(true);
       setEmailVerificationError("");
-      const res = await axiosInstance.post(`/api/users/${user.id}/resend-email-verification`);
+
+      const res = await axiosInstance.post(
+        `/api/users/${user.id}/resend-email-verification`
+      );
+
       updateUser(res.data);
       setEmailVerificationMsg("Verification email resent successfully!");
       setTimeout(() => setEmailVerificationMsg(""), 4000);
     } catch (err: any) {
-      setEmailVerificationError(err.response?.data?.message || "Failed to resend verification email.");
+      setEmailVerificationError(
+        err.response?.data?.message ||
+          "Failed to resend verification email."
+      );
     } finally {
       setResendingEmail(false);
     }
@@ -235,65 +241,79 @@ const ProfilePage = () => {
     try {
       setCancelingEmail(true);
       setEmailVerificationError("");
-      const res = await axiosInstance.post(`/api/users/${user.id}/cancel-email-verification`);
+
+      const res = await axiosInstance.post(
+        `/api/users/${user.id}/cancel-email-verification`
+      );
+
       updateUser(res.data);
       setEmail(res.data.email);
       setEmailVerificationMsg("Email change request canceled.");
       setTimeout(() => setEmailVerificationMsg(""), 4000);
     } catch (err: any) {
-      setEmailVerificationError(err.response?.data?.message || "Failed to cancel email verification.");
+      setEmailVerificationError(
+        err.response?.data?.message ||
+          "Failed to cancel email verification."
+      );
     } finally {
       setCancelingEmail(false);
     }
   };
 
-  // Account Deactivation Handler
   const handleDeactivateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!deactivatePassword) {
-      setDeactivateError("Current password is required to deactivate your account.");
+      setDeactivateError(
+        "Current password is required to deactivate your account."
+      );
       return;
     }
+
     try {
       setDeactivating(true);
       setDeactivateError("");
+
       await axiosInstance.post(`/api/users/${user.id}/deactivate`, {
         currentPassword: deactivatePassword,
       });
+
       logout();
       router.push("/login?deactivated=true");
     } catch (err: any) {
       console.error("Account deactivation failed", err);
       setDeactivateError(
-        err.response?.data?.message || err.response?.data?.error || "Failed to deactivate account. Verify your password."
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "Failed to deactivate account. Verify your password."
       );
     } finally {
       setDeactivating(false);
     }
   };
 
-  // Handle Local File Selection
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setAvatarModalError("");
 
-    // Validate file type
     if (!ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase())) {
       setAvatarModalError(
         "Invalid file format. Only JPG, JPEG, PNG, and WEBP images are supported."
       );
+
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
-    // Validate file size (max 5 MB)
     if (file.size > MAX_FILE_SIZE_BYTES) {
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+
       setAvatarModalError(
         `File is too large (${sizeMb} MB). Maximum allowed size is 5 MB.`
       );
+
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -305,37 +325,36 @@ const ProfilePage = () => {
     const previewUrl = URL.createObjectURL(file);
     setSelectedFile(file);
     setFilePreview(previewUrl);
-    setCustomAvatarUrl(""); // Reset preset/custom text url when file is chosen
+    setCustomAvatarUrl("");
   };
 
-  // Remove Selected File
   const handleRemoveFile = () => {
     if (filePreview) {
       URL.revokeObjectURL(filePreview);
     }
+
     setSelectedFile(null);
     setFilePreview(null);
     setAvatarModalError("");
+
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
-  // Select Preset Avatar
   const handleSelectPreset = (presetUrl: string) => {
     handleRemoveFile();
     setCustomAvatarUrl(presetUrl);
     setAvatarModalError("");
   };
 
-  // Handle Apply Avatar (handles both Upload from Device and URLs)
   const handleApplyAvatar = async () => {
     setAvatarModalError("");
 
     if (selectedFile) {
-      // 1. Upload from Device via POST /api/users/{id}/avatar
       try {
         setAvatarSaving(true);
+
         const formData = new FormData();
         formData.append("file", selectedFile);
 
@@ -352,7 +371,9 @@ const ProfilePage = () => {
         updateUser(res.data);
         setIsAvatarModalOpen(false);
         handleRemoveFile();
-        setProfileSuccess("Profile picture uploaded and updated successfully!");
+        setProfileSuccess(
+          "Profile picture uploaded and updated successfully!"
+        );
       } catch (err: any) {
         console.error("Failed to upload avatar", err);
         setAvatarModalError(
@@ -364,9 +385,9 @@ const ProfilePage = () => {
         setAvatarSaving(false);
       }
     } else if (customAvatarUrl.trim()) {
-      // 2. Preset or Custom URL via PUT /api/users/{id}
       try {
         setAvatarSaving(true);
+
         const res = await axiosInstance.put(`/api/users/${user.id}`, {
           name: user.name,
           email: user.email,
@@ -397,9 +418,9 @@ const ProfilePage = () => {
     number: /[0-9]/.test(newPassword),
     special: /[^A-Za-z0-9]/.test(newPassword),
   };
+
   const isStrongPassword = Object.values(passwordCriteria).every(Boolean);
 
-  // Handle Password Change
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
@@ -414,20 +435,32 @@ const ProfilePage = () => {
       setPasswordError("New password must be at least 8 characters long.");
       return;
     }
+
     if (!passwordCriteria.upper) {
-      setPasswordError("New password must contain at least one uppercase letter (A-Z).");
+      setPasswordError(
+        "New password must contain at least one uppercase letter (A-Z)."
+      );
       return;
     }
+
     if (!passwordCriteria.lower) {
-      setPasswordError("New password must contain at least one lowercase letter (a-z).");
+      setPasswordError(
+        "New password must contain at least one lowercase letter (a-z)."
+      );
       return;
     }
+
     if (!passwordCriteria.number) {
-      setPasswordError("New password must contain at least one number (0-9).");
+      setPasswordError(
+        "New password must contain at least one number (0-9)."
+      );
       return;
     }
+
     if (!passwordCriteria.special) {
-      setPasswordError("New password must contain at least one special character.");
+      setPasswordError(
+        "New password must contain at least one special character."
+      );
       return;
     }
 
@@ -445,6 +478,7 @@ const ProfilePage = () => {
 
     try {
       setPasswordSaving(true);
+
       const res = await axiosInstance.put(
         `/api/users/${user.id}/change-password`,
         {
@@ -454,7 +488,10 @@ const ProfilePage = () => {
         }
       );
 
-      setPasswordSuccess(res.data?.message || "Password changed successfully!");
+      setPasswordSuccess(
+        res.data?.message || "Password changed successfully!"
+      );
+
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -470,57 +507,62 @@ const ProfilePage = () => {
     }
   };
 
-  // Preview source determination
   const activePreviewUrl = filePreview || customAvatarUrl || user.avatar;
 
   return (
-    <div className="flex h-full flex-col p-6 overflow-auto bg-[#F4F5F7]">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#172B4D] mb-1">
+    <div className="flex h-full min-h-0 flex-col overflow-auto bg-[#F4F5F7] p-3 sm:p-5 lg:p-6">
+      <div className="mb-4 sm:mb-6">
+        <h1 className="mb-1 text-xl font-bold text-[#172B4D] sm:text-2xl">
           Profile & Security
         </h1>
-        <p className="text-xs text-[#5E6C84]">
+        <p className="text-xs leading-relaxed text-[#5E6C84] sm:text-sm">
           Manage your personal details, credentials, and account security
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Overview Card */}
-        <Card className="lg:col-span-1 shadow-sm border-[#DFE1E6]">
-          <CardHeader>
-            <CardTitle className="text-base text-[#172B4D] flex items-center gap-2">
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+        {/* Profile Overview */}
+        <Card className="min-w-0 border-[#DFE1E6] shadow-sm lg:col-span-1">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base text-[#172B4D]">
               <UserIcon className="h-4 w-4 text-[#0052CC]" />
               Account Overview
             </CardTitle>
           </CardHeader>
-          <CardContent>
+
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center">
-                <div className="relative group mb-3">
+                <div className="group relative mb-3">
                   <Avatar className="h-24 w-24 border-2 border-white shadow-md">
                     <AvatarImage src={getAvatarUrl(user.avatar)} />
-                    <AvatarFallback className="text-lg bg-[#0052CC] text-white">
+                    <AvatarFallback className="bg-[#0052CC] text-lg text-white">
                       {user.name?.charAt(0)?.toUpperCase() || "U"}
                     </AvatarFallback>
                   </Avatar>
+
                   <button
+                    type="button"
                     onClick={() => {
                       setAvatarModalError("");
                       setIsAvatarModalOpen(true);
                     }}
-                    className="absolute bottom-0 right-0 p-1.5 rounded-full bg-[#0052CC] text-white hover:bg-[#0747A6] shadow transition-colors"
+                    className="absolute bottom-0 right-0 rounded-full bg-[#0052CC] p-1.5 text-white shadow transition-colors hover:bg-[#0747A6]"
                     title="Change Profile Picture"
                   >
                     <Camera className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <h2 className="text-lg font-bold text-[#172B4D]">
+
+                <h2 className="max-w-full break-words text-lg font-bold text-[#172B4D]">
                   {user.name}
                 </h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className="bg-[#0052CC] text-white text-[11px]">
+
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                  <Badge className="bg-[#0052CC] text-[11px] text-white">
                     {user.role || "USER"}
                   </Badge>
+
                   {user.group && (
                     <Badge
                       variant="outline"
@@ -532,66 +574,69 @@ const ProfilePage = () => {
                 </div>
               </div>
 
-              <div className="space-y-3 pt-4 border-t border-[#EBECF0]">
-                <div className="flex items-center gap-3 text-xs">
-                  <Mail className="h-4 w-4 text-[#5E6C84] shrink-0" />
-                  <span className="text-[#172B4D] font-medium truncate">
+              <div className="space-y-3 border-t border-[#EBECF0] pt-4">
+                <div className="flex min-w-0 items-center gap-3 text-xs">
+                  <Mail className="h-4 w-4 shrink-0 text-[#5E6C84]" />
+                  <span className="min-w-0 break-all font-medium text-[#172B4D]">
                     {user.email}
                   </span>
                 </div>
+
                 <div className="flex items-center gap-3 text-xs">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <span className="text-[#172B4D]">JWT Bearer Token Active</span>
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span className="text-[#172B4D]">
+                    JWT Bearer Token Active
+                  </span>
                 </div>
               </div>
 
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-xs border-[#DFE1E6] hover:bg-gray-100"
+                className="h-9 w-full border-[#DFE1E6] text-xs hover:bg-gray-100"
                 onClick={() => {
                   setAvatarModalError("");
                   setIsAvatarModalOpen(true);
                 }}
               >
-                <Camera className="h-3.5 w-3.5 mr-2 text-[#0052CC]" />
+                <Camera className="mr-2 h-3.5 w-3.5 text-[#0052CC]" />
                 Change Profile Picture
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Right Columns: Personal Info & Password */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Personal Information Card */}
-          <Card className="shadow-sm border-[#DFE1E6]">
-            <CardHeader>
+        {/* Personal Information and Security */}
+        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
+          <Card className="min-w-0 border-[#DFE1E6] shadow-sm">
+            <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-base text-[#172B4D]">
                 Personal Information
               </CardTitle>
-              <CardDescription className="text-xs text-[#5E6C84]">
+              <CardDescription className="text-xs leading-relaxed text-[#5E6C84]">
                 Update your display name, contact email, and department team
               </CardDescription>
             </CardHeader>
-            <CardContent>
+
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               {profileSuccess && (
-                <div className="mb-4 flex items-center gap-2 rounded-md bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <span>{profileSuccess}</span>
+                <div className="mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span className="break-words">{profileSuccess}</span>
                 </div>
               )}
 
               {profileError && (
-                <div className="mb-4 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2.5 text-xs text-red-800">
-                  <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
-                  <span>{profileError}</span>
+                <div className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <span className="break-words">{profileError}</span>
                 </div>
               )}
 
               <form onSubmit={handleProfileSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                       Full Name
                     </label>
                     <Input
@@ -601,13 +646,13 @@ const ProfilePage = () => {
                         setProfileError("");
                       }}
                       placeholder="Your full name"
-                      className="h-8 text-xs border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                      className="h-9 w-full border-[#DFE1E6] text-sm focus-visible:ring-[#0052CC]"
                       required
                     />
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                       Email Address
                     </label>
                     <Input
@@ -618,45 +663,45 @@ const ProfilePage = () => {
                         setProfileError("");
                       }}
                       placeholder="name@company.com"
-                      className="h-8 text-xs border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                      className="h-9 w-full border-[#DFE1E6] text-sm focus-visible:ring-[#0052CC]"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                       Role (Read-Only)
                     </label>
                     <Input
                       disabled
                       value={user.role || "USER"}
-                      className="h-8 text-xs bg-gray-100 text-gray-500 border-[#DFE1E6]"
+                      className="h-9 w-full border-[#DFE1E6] bg-gray-100 text-sm text-gray-500"
                     />
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                       Team / Department
                     </label>
                     <Input
                       value={group}
                       onChange={(e) => setGroup(e.target.value)}
                       placeholder="e.g. Engineering, Product, QA"
-                      className="h-8 text-xs border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                      className="h-9 w-full border-[#DFE1E6] text-sm focus-visible:ring-[#0052CC]"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2">
+                <div className="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
                   <Button
                     type="submit"
                     size="sm"
                     disabled={profileSaving}
-                    className="bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-8"
+                    className="h-9 w-full bg-[#0052CC] text-xs text-white hover:bg-[#0747A6] sm:w-auto"
                   >
-                    <Save className="h-3.5 w-3.5 mr-1.5" />
+                    <Save className="mr-1.5 h-3.5 w-3.5" />
                     {profileSaving ? "Saving..." : "Save Changes"}
                   </Button>
                 </div>
@@ -664,37 +709,39 @@ const ProfilePage = () => {
             </CardContent>
           </Card>
 
-          {/* Security & Password Card */}
-          <Card className="shadow-sm border-[#DFE1E6]">
-            <CardHeader>
-              <CardTitle className="text-base text-[#172B4D] flex items-center gap-2">
+          {/* Security and Password */}
+          <Card className="min-w-0 border-[#DFE1E6] shadow-sm">
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="flex items-center gap-2 text-base text-[#172B4D]">
                 <Lock className="h-4 w-4 text-[#0052CC]" />
                 Security & Password
               </CardTitle>
-              <CardDescription className="text-xs text-[#5E6C84]">
+              <CardDescription className="text-xs leading-relaxed text-[#5E6C84]">
                 Change your password with current password verification
               </CardDescription>
             </CardHeader>
-            <CardContent>
+
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               {passwordSuccess && (
-                <div className="mb-4 flex items-center gap-2 rounded-md bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <div className="mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                   <span>{passwordSuccess}</span>
                 </div>
               )}
 
               {passwordError && (
-                <div className="mb-4 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2.5 text-xs text-red-800">
-                  <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                <div className="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-800">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                   <span>{passwordError}</span>
                 </div>
               )}
 
               <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                <div className="min-w-0">
+                  <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                     Current Password
                   </label>
+
                   <div className="relative">
                     <Input
                       type={showCurrentPassword ? "text" : "password"}
@@ -704,15 +751,16 @@ const ProfilePage = () => {
                         setPasswordError("");
                       }}
                       placeholder="Enter current password"
-                      className="h-8 text-xs pr-8 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                      className="h-9 w-full border-[#DFE1E6] pr-10 text-sm focus-visible:ring-[#0052CC]"
                       required
                     />
+
                     <button
                       type="button"
                       onClick={() =>
                         setShowCurrentPassword(!showCurrentPassword)
                       }
-                      className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
                       {showCurrentPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -723,11 +771,12 @@ const ProfilePage = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
-                      New Password (min 6 chars)
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
+                      New Password (min 8 chars)
                     </label>
+
                     <div className="relative">
                       <Input
                         type={showNewPassword ? "text" : "password"}
@@ -736,14 +785,15 @@ const ProfilePage = () => {
                           setNewPassword(e.target.value);
                           setPasswordError("");
                         }}
-                        placeholder="At least 6 characters"
-                        className="h-8 text-xs pr-8 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                        placeholder="At least 8 characters"
+                        className="h-9 w-full border-[#DFE1E6] pr-10 text-sm focus-visible:ring-[#0052CC]"
                         required
                       />
+
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                       >
                         {showNewPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -754,10 +804,11 @@ const ProfilePage = () => {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-[#172B4D] mb-1 block">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
                       Confirm New Password
                     </label>
+
                     <div className="relative">
                       <Input
                         type={showConfirmPassword ? "text" : "password"}
@@ -767,15 +818,16 @@ const ProfilePage = () => {
                           setPasswordError("");
                         }}
                         placeholder="Re-enter new password"
-                        className="h-8 text-xs pr-8 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                        className="h-9 w-full border-[#DFE1E6] pr-10 text-sm focus-visible:ring-[#0052CC]"
                         required
                       />
+
                       <button
                         type="button"
                         onClick={() =>
                           setShowConfirmPassword(!showConfirmPassword)
                         }
-                        className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -787,7 +839,53 @@ const ProfilePage = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2">
+                {newPassword.length > 0 && (
+                  <div className="space-y-2 rounded-md border border-[#DFE1E6] bg-gray-50 p-3">
+                    <p className="text-xs font-semibold text-[#172B4D]">
+                      Password requirements
+                    </p>
+
+                    {[
+                      ["At least 8 characters", passwordCriteria.length],
+                      ["One uppercase letter (A-Z)", passwordCriteria.upper],
+                      ["One lowercase letter (a-z)", passwordCriteria.lower],
+                      ["One number (0-9)", passwordCriteria.number],
+                      ["One special character", passwordCriteria.special],
+                    ].map(([label, passed]) => (
+                      <div
+                        key={String(label)}
+                        className="flex items-center gap-2 text-xs"
+                      >
+                        <CheckCircle2
+                          className={`h-3.5 w-3.5 ${
+                            passed ? "text-emerald-600" : "text-gray-300"
+                          }`}
+                        />
+                        <span
+                          className={
+                            passed ? "text-emerald-700" : "text-[#5E6C84]"
+                          }
+                        >
+                          {label}
+                        </span>
+                      </div>
+                    ))}
+
+                    <p
+                      className={`text-xs font-medium ${
+                        isStrongPassword
+                          ? "text-emerald-700"
+                          : "text-[#5E6C84]"
+                      }`}
+                    >
+                      {isStrongPassword
+                        ? "Password meets all requirements."
+                        : "Complete all requirements to continue."}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
                   <Button
                     type="submit"
                     size="sm"
@@ -797,10 +895,12 @@ const ProfilePage = () => {
                       !newPassword ||
                       !confirmPassword
                     }
-                    className="bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-8"
+                    className="h-9 w-full bg-[#0052CC] text-xs text-white hover:bg-[#0747A6] sm:w-auto"
                   >
-                    <Key className="h-3.5 w-3.5 mr-1.5" />
-                    {passwordSaving ? "Updating Password..." : "Update Password"}
+                    <Key className="mr-1.5 h-3.5 w-3.5" />
+                    {passwordSaving
+                      ? "Updating Password..."
+                      : "Update Password"}
                   </Button>
                 </div>
               </form>
@@ -809,35 +909,34 @@ const ProfilePage = () => {
         </div>
       </div>
 
-      {/* Enhanced Avatar Selection Modal */}
+      {/* Avatar Selection Modal */}
       <Dialog open={isAvatarModalOpen} onOpenChange={setIsAvatarModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#172B4D] flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-[#172B4D]">
               <Camera className="h-4 w-4 text-[#0052CC]" />
               Choose Profile Picture
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#5E6C84]">
-              Upload a picture from your device, pick a preset avatar, or enter an image URL.
+
+            <DialogDescription className="text-xs leading-relaxed text-[#5E6C84]">
+              Upload a picture from your device, pick a preset avatar, or enter
+              an image URL.
             </DialogDescription>
           </DialogHeader>
 
-          {/* Modal Error Alert */}
           {avatarModalError && (
-            <div className="flex items-center gap-2 rounded-md bg-red-50 border border-red-200 p-2.5 text-xs text-red-800">
-              <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+            <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <span>{avatarModalError}</span>
             </div>
           )}
 
           <div className="space-y-4 pt-1">
-            {/* 1. Upload from Device Section */}
             <div>
-              <label className="text-xs font-semibold text-[#172B4D] block mb-1.5">
+              <label className="mb-1.5 block text-xs font-semibold text-[#172B4D]">
                 Upload from Device
               </label>
 
-              {/* Hidden file input */}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -850,52 +949,58 @@ const ProfilePage = () => {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-[#DFE1E6] hover:border-[#0052CC] hover:bg-[#F4F5F7] rounded-lg p-3 transition-colors cursor-pointer group"
+                  className="group flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#DFE1E6] p-4 transition-colors hover:border-[#0052CC] hover:bg-[#F4F5F7]"
                 >
-                  <div className="h-8 w-8 rounded-full bg-blue-50 text-[#0052CC] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[#0052CC] transition-transform group-hover:scale-105">
                     <Upload className="h-4 w-4" />
                   </div>
-                  <span className="text-xs font-semibold text-[#172B4D]">
+
+                  <span className="text-center text-xs font-semibold text-[#172B4D]">
                     Click to browse and upload image
                   </span>
-                  <span className="text-[11px] text-[#5E6C84]">
+
+                  <span className="text-center text-[11px] text-[#5E6C84]">
                     JPG, JPEG, PNG, or WEBP (max 5 MB)
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center justify-between p-2.5 bg-blue-50/60 border border-blue-200 rounded-lg">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar className="h-10 w-10 border border-blue-200">
+                <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/60 p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Avatar className="h-10 w-10 shrink-0 border border-blue-200">
                       <AvatarImage src={filePreview || ""} />
                       <AvatarFallback>IMG</AvatarFallback>
                     </Avatar>
+
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#172B4D] truncate">
+                      <p className="truncate text-xs font-semibold text-[#172B4D]">
                         {selectedFile.name}
                       </p>
                       <p className="text-[11px] text-[#5E6C84]">
-                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Ready to apply
+                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB •
+                        Ready to apply
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+
+                  <div className="flex items-center justify-end gap-1">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-7 px-2 text-xs text-[#0052CC] hover:bg-blue-100"
+                      className="h-8 px-2 text-xs text-[#0052CC] hover:bg-blue-100"
                       title="Replace image"
                     >
-                      <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                      <RefreshCw className="mr-1 h-3.5 w-3.5" />
                       Replace
                     </Button>
+
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={handleRemoveFile}
-                      className="h-7 w-7 p-0 text-gray-500 hover:text-red-600 hover:bg-red-50"
+                      className="h-8 w-8 p-0 text-gray-500 hover:bg-red-50 hover:text-red-600"
                       title="Remove image"
                     >
                       <X className="h-4 w-4" />
@@ -905,29 +1010,29 @@ const ProfilePage = () => {
               )}
             </div>
 
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-[#DFE1E6]"></div>
-              <span className="flex-shrink mx-2 text-[10px] font-bold uppercase text-[#5E6C84]">
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-[#DFE1E6]" />
+              <span className="mx-2 flex-shrink text-[10px] font-bold uppercase text-[#5E6C84]">
                 Or select preset
               </span>
-              <div className="flex-grow border-t border-[#DFE1E6]"></div>
+              <div className="flex-grow border-t border-[#DFE1E6]" />
             </div>
 
-            {/* 2. Preset Avatars Section */}
             <div>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
                 {AVATAR_PRESETS.map((preset, index) => (
                   <button
                     key={index}
                     type="button"
                     onClick={() => handleSelectPreset(preset)}
-                    className={`rounded-full p-0.5 transition-all ${
+                    aria-label={`Select avatar ${index + 1}`}
+                    className={`mx-auto rounded-full p-0.5 transition-all ${
                       !selectedFile && customAvatarUrl === preset
-                        ? "ring-2 ring-[#0052CC] scale-105"
+                        ? "scale-105 ring-2 ring-[#0052CC]"
                         : "hover:opacity-80"
                     }`}
                   >
-                    <Avatar className="h-9 w-9">
+                    <Avatar className="h-11 w-11 sm:h-9 sm:w-9">
                       <AvatarImage src={preset} />
                       <AvatarFallback>AV</AvatarFallback>
                     </Avatar>
@@ -936,15 +1041,14 @@ const ProfilePage = () => {
               </div>
             </div>
 
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-[#DFE1E6]"></div>
-              <span className="flex-shrink mx-2 text-[10px] font-bold uppercase text-[#5E6C84]">
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-[#DFE1E6]" />
+              <span className="mx-2 flex-shrink text-center text-[10px] font-bold uppercase text-[#5E6C84]">
                 Or custom image URL
               </span>
-              <div className="flex-grow border-t border-[#DFE1E6]"></div>
+              <div className="flex-grow border-t border-[#DFE1E6]" />
             </div>
 
-            {/* 3. Custom Image URL Input */}
             <div>
               <Input
                 value={selectedFile ? "" : customAvatarUrl}
@@ -958,22 +1062,23 @@ const ProfilePage = () => {
                     ? "Uploaded file selected above"
                     : "https://example.com/avatar.png"
                 }
-                className="h-8 text-xs border-[#DFE1E6]"
+                className="h-9 w-full border-[#DFE1E6] text-sm"
               />
             </div>
 
-            {/* Live Preview Box */}
             {activePreviewUrl && (
-              <div className="flex items-center gap-3 p-2 bg-gray-50 rounded border border-[#DFE1E6]">
-                <Avatar className="h-10 w-10">
+              <div className="flex min-w-0 items-center gap-3 rounded border border-[#DFE1E6] bg-gray-50 p-2">
+                <Avatar className="h-10 w-10 shrink-0">
                   <AvatarImage src={getAvatarUrl(activePreviewUrl)} />
                   <AvatarFallback>?</AvatarFallback>
                 </Avatar>
+
                 <div className="min-w-0">
-                  <span className="text-xs font-semibold text-[#172B4D] block">
+                  <span className="block text-xs font-semibold text-[#172B4D]">
                     Live Preview
                   </span>
-                  <span className="text-[11px] text-[#5E6C84] truncate block max-w-[260px]">
+
+                  <span className="block break-all text-[11px] text-[#5E6C84]">
                     {selectedFile
                       ? `Device file: ${selectedFile.name}`
                       : customAvatarUrl || "Current profile picture"}
@@ -982,13 +1087,12 @@ const ProfilePage = () => {
               </div>
             )}
 
-            {/* Modal Actions */}
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#EBECF0]">
+            <div className="flex flex-col-reverse gap-2 border-t border-[#EBECF0] pt-3 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-xs h-8"
+                className="h-9 w-full text-xs sm:w-auto"
                 onClick={() => {
                   handleRemoveFile();
                   setIsAvatarModalOpen(false);
@@ -996,10 +1100,11 @@ const ProfilePage = () => {
               >
                 Cancel
               </Button>
+
               <Button
                 type="button"
                 size="sm"
-                className="bg-[#0052CC] text-white hover:bg-[#0747A6] text-xs h-8"
+                className="h-9 w-full bg-[#0052CC] text-xs text-white hover:bg-[#0747A6] sm:w-auto"
                 disabled={
                   avatarSaving ||
                   (!selectedFile && !customAvatarUrl.trim())

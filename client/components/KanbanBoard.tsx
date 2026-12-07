@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -12,16 +13,36 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import KanbanColumn from "./KanbanColumn";
+
+import {
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import { createPortal } from "react-dom";
+
+import KanbanColumn from "./KanbanColumn";
 import KanbanCard from "./KanbanCard";
 import IssueModel from "./IssueModel";
+
 import axiosInstance from "@/lib/Axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
+
 import { AlertCircle, X } from "lucide-react";
-import { useWebSocket, WebSocketEventPayload } from "@/lib/useWebSocket";
+
+import {
+  useWebSocket,
+  WebSocketEventPayload,
+} from "@/lib/useWebSocket";
+
 import ProjectPresence from "./ProjectPresence";
 
 const STATUS_COLUMNS = [
@@ -35,10 +56,15 @@ interface KanbanBoardProps {
   recentlyUpdated?: boolean;
 }
 
-const normalizeStatus = (status: string | null | undefined): string => {
+const normalizeStatus = (
+  status: string | null | undefined
+): string => {
   if (!status) return "TODO";
 
-  const upper = status.trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const upper = status
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_");
 
   if (upper === "DONE" || upper === "COMPLETED") {
     return "DONE";
@@ -65,32 +91,43 @@ const KanbanBoard = ({
   const router = useRouter();
   const pathname = usePathname();
 
-  const searchQuery = searchParams.get("search")?.toLowerCase() || "";
+  const searchQuery =
+    searchParams.get("search")?.toLowerCase() || "";
 
   const [issues, setIssues] = useState<any[]>([]);
   const [activeIssue, setActiveIssue] = useState<any | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+
   const [loading, setLoading] = useState(false);
-  const [transitionError, setTransitionError] = useState<string | null>(null);
-  const [revokedProjectId, setRevokedProjectId] = useState<string | null>(null);
+
+  const [transitionError, setTransitionError] =
+    useState<string | null>(null);
+
+  const [revokedProjectId, setRevokedProjectId] =
+    useState<string | null>(null);
+
+  // Advanced filter states
+  const [filterPriority, setFilterPriority] = useState("ALL");
+  const [filterStatus, setFilterStatus] = useState("ALL");
+  const [filterAssignee, setFilterAssignee] = useState("ALL");
+  const [filterDueDate, setFilterDueDate] = useState("");
 
   const revokedProjectIdRef = useRef<string | null>(null);
 
-  // Stable mount flag for portal
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // Open an issue and add its ID to the URL.
-  // Existing query parameters, such as search, are preserved.
+  // Open issue
   const handleIssueClick = (issue: any) => {
     if (!issue?.id) return;
 
     setSelectedIssue(issue);
 
     const params = new URLSearchParams(searchParams.toString());
+
     params.set("selectedIssue", String(issue.id));
     params.delete("issueId");
 
@@ -99,21 +136,24 @@ const KanbanBoard = ({
     });
   };
 
-  // Close the issue modal and remove issue-related query parameters.
+  // Close issue modal
   const closeModal = () => {
     setSelectedIssue(null);
 
     const params = new URLSearchParams(searchParams.toString());
+
     params.delete("selectedIssue");
     params.delete("issueId");
 
     const query = params.toString();
 
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
+    router.replace(
+      query ? `${pathname}?${query}` : pathname,
+      { scroll: false }
+    );
   };
 
+  // Drag and drop sensors
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 5 },
@@ -121,14 +161,13 @@ const KanbanBoard = ({
     useSensor(KeyboardSensor)
   );
 
-  /* =====================
-     Fetch issues
-  ===================== */
-
+  // Fetch issues
   const fetchIssues = useCallback(async () => {
     if (!selectedProject?.id) return;
 
-    if (revokedProjectIdRef.current === selectedProject.id) {
+    if (
+      revokedProjectIdRef.current === selectedProject.id
+    ) {
       return;
     }
 
@@ -139,7 +178,9 @@ const KanbanBoard = ({
         `/api/issues/project/${selectedProject.id}`
       );
 
-      if (revokedProjectIdRef.current === selectedProject.id) {
+      if (
+        revokedProjectIdRef.current === selectedProject.id
+      ) {
         return;
       }
 
@@ -149,7 +190,7 @@ const KanbanBoard = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedProject?.id, revokedProjectId]);
+  }, [selectedProject?.id]);
 
   useEffect(() => {
     revokedProjectIdRef.current = null;
@@ -160,11 +201,11 @@ const KanbanBoard = ({
     fetchIssues();
   }, [fetchIssues]);
 
-  // Synchronize the selected issue with the URL.
-  // Supports direct links, refresh, and browser Back/Forward navigation.
+  // Synchronize selected issue with URL
   useEffect(() => {
     const targetIssueId =
-      searchParams.get("selectedIssue") || searchParams.get("issueId");
+      searchParams.get("selectedIssue") ||
+      searchParams.get("issueId");
 
     if (!targetIssueId) {
       setSelectedIssue(null);
@@ -172,7 +213,8 @@ const KanbanBoard = ({
     }
 
     const foundIssue = issues.find(
-      (issue) => String(issue.id) === String(targetIssueId)
+      (issue) =>
+        String(issue.id) === String(targetIssueId)
     );
 
     if (foundIssue) {
@@ -183,7 +225,9 @@ const KanbanBoard = ({
     let cancelled = false;
 
     axiosInstance
-      .get(`/api/issues/${encodeURIComponent(targetIssueId)}`)
+      .get(
+        `/api/issues/${encodeURIComponent(targetIssueId)}`
+      )
       .then((res) => {
         if (!cancelled && res.data) {
           setSelectedIssue(res.data);
@@ -195,6 +239,7 @@ const KanbanBoard = ({
             "Failed to fetch target issue from URL param",
             err
           );
+
           setSelectedIssue(null);
         }
       });
@@ -204,65 +249,76 @@ const KanbanBoard = ({
     };
   }, [searchParams, issues]);
 
-  /* =====================
-     WebSocket Real-time Sync
-  ===================== */
+  // WebSocket issue events
+  const handleIssueEvent = useCallback(
+    (event: WebSocketEventPayload) => {
+      const { eventType, payload } = event;
 
-  const handleIssueEvent = useCallback((event: WebSocketEventPayload) => {
-    const { eventType, payload } = event;
+      if (!payload) return;
 
-    if (!payload) return;
+      if (eventType === "ISSUE_CREATED") {
+        setIssues((prev) => {
+          if (prev.some((i) => i.id === payload.id)) {
+            return prev.map((i) =>
+              i.id === payload.id
+                ? { ...i, ...payload }
+                : i
+            );
+          }
 
-    if (eventType === "ISSUE_CREATED") {
-      setIssues((prev) => {
-        if (prev.some((i) => i.id === payload.id)) {
-          return prev.map((i) =>
-            i.id === payload.id ? { ...i, ...payload } : i
-          );
-        }
+          return [...prev, payload];
+        });
+      } else if (
+        eventType === "ISSUE_UPDATED" ||
+        eventType === "ISSUE_STATUS_CHANGED"
+      ) {
+        setIssues((prev) =>
+          prev.map((i) =>
+            i.id === payload.id
+              ? { ...i, ...payload }
+              : i
+          )
+        );
 
-        return [...prev, payload];
-      });
-    } else if (
-      eventType === "ISSUE_UPDATED" ||
-      eventType === "ISSUE_STATUS_CHANGED"
-    ) {
-      setIssues((prev) =>
-        prev.map((i) =>
-          i.id === payload.id ? { ...i, ...payload } : i
-        )
-      );
+        setSelectedIssue((prev: any) =>
+          prev?.id === payload.id
+            ? { ...prev, ...payload }
+            : prev
+        );
+      } else if (eventType === "ISSUE_DELETED") {
+        const deletedId =
+          payload.id || payload.issueId;
 
-      setSelectedIssue((prev: any) =>
-        prev?.id === payload.id ? { ...prev, ...payload } : prev
-      );
-    } else if (eventType === "ISSUE_DELETED") {
-      const deletedId = payload.id || payload.issueId;
+        setIssues((prev) =>
+          prev.filter((i) => i.id !== deletedId)
+        );
 
-      setIssues((prev) =>
-        prev.filter((i) => i.id !== deletedId)
-      );
-
-      setSelectedIssue((prev: any) =>
-        prev?.id === deletedId ? null : prev
-      );
-    }
-  }, []);
+        setSelectedIssue((prev: any) =>
+          prev?.id === deletedId ? null : prev
+        );
+      }
+    },
+    []
+  );
 
   const handleSprintEvent = useCallback(
     (_event: WebSocketEventPayload) => {
       fetchIssues();
     },
-    [selectedProject?.id]
+    [fetchIssues]
   );
 
-  const handleAccessRevoked = useCallback((projectId: string) => {
-    revokedProjectIdRef.current = projectId;
-    setRevokedProjectId(projectId);
-    setIssues([]);
-    setSelectedIssue(null);
-    setActiveIssue(null);
-  }, []);
+  const handleAccessRevoked = useCallback(
+    (projectId: string) => {
+      revokedProjectIdRef.current = projectId;
+
+      setRevokedProjectId(projectId);
+      setIssues([]);
+      setSelectedIssue(null);
+      setActiveIssue(null);
+    },
+    []
+  );
 
   const {
     isConnected,
@@ -278,10 +334,7 @@ const KanbanBoard = ({
     onAccessRevoked: handleAccessRevoked,
   });
 
-  /* =====================
-     Drag handlers
-  ===================== */
-
+  // Drag start
   const onDragStart = (event: DragStartEvent) => {
     const issue = issues.find(
       (i) => i.id === event.active.id
@@ -291,6 +344,7 @@ const KanbanBoard = ({
     setTransitionError(null);
   };
 
+  // Drag end
   const onDragEnd = async (event: DragEndEvent) => {
     setActiveIssue(null);
 
@@ -299,13 +353,14 @@ const KanbanBoard = ({
     if (!over) return;
 
     const issueId = active.id as string;
+
     let targetStatus: string | null = null;
 
-    // Check if dropped directly on a column.
-    if (STATUS_COLUMNS.some((col) => col.id === over.id)) {
+    if (
+      STATUS_COLUMNS.some((col) => col.id === over.id)
+    ) {
       targetStatus = over.id as string;
     } else {
-      // Check if dropped on another card.
       const overIssue = issues.find(
         (i) => i.id === over.id
       );
@@ -317,7 +372,9 @@ const KanbanBoard = ({
 
     if (
       !targetStatus ||
-      !STATUS_COLUMNS.some((col) => col.id === targetStatus)
+      !STATUS_COLUMNS.some(
+        (col) => col.id === targetStatus
+      )
     ) {
       return;
     }
@@ -326,7 +383,10 @@ const KanbanBoard = ({
       (i) => i.id === issueId
     );
 
-    if (!issue || normalizeStatus(issue.status) === targetStatus) {
+    if (
+      !issue ||
+      normalizeStatus(issue.status) === targetStatus
+    ) {
       return;
     }
 
@@ -337,36 +397,40 @@ const KanbanBoard = ({
     };
 
     try {
-      // Optimistic update
       setIssues((prev) =>
         prev.map((i) =>
           i.id === issueId ? updatedIssue : i
         )
       );
 
-      await axiosInstance.put(`/api/issues/${issueId}`, {
-        title: updatedIssue.title,
-        description: updatedIssue.description,
-        type: updatedIssue.type,
-        priority: updatedIssue.priority,
-        status: targetStatus,
-        projectId: updatedIssue.projectId,
-        reporterId: updatedIssue.reporterId,
-        assigneeId: updatedIssue.assigneeId,
-        sprintId: updatedIssue.sprintId ?? null,
-        order: updatedIssue.order ?? 0,
-        comments: updatedIssue.comments ?? [],
-        updatedAt: updatedIssue.updatedAt,
-      });
+      await axiosInstance.put(
+        `/api/issues/${issueId}`,
+        {
+          title: updatedIssue.title,
+          description: updatedIssue.description,
+          type: updatedIssue.type,
+          priority: updatedIssue.priority,
+          status: targetStatus,
+          projectId: updatedIssue.projectId,
+          reporterId: updatedIssue.reporterId,
+          assigneeId: updatedIssue.assigneeId,
+          sprintId: updatedIssue.sprintId ?? null,
+          order: updatedIssue.order ?? 0,
+          comments: updatedIssue.comments ?? [],
+          updatedAt: updatedIssue.updatedAt,
+          dueDate: updatedIssue.dueDate ?? null,
+        }
+      );
 
       setTransitionError(null);
 
-      // Re-fetch to sync any cascade updates.
       fetchIssues();
     } catch (err: any) {
-      console.error("Failed to update issue status", err);
+      console.error(
+        "Failed to update issue status",
+        err
+      );
 
-      // Revert optimistic update.
       setIssues((prev) =>
         prev.map((i) =>
           i.id === issueId ? issue : i
@@ -382,18 +446,25 @@ const KanbanBoard = ({
     }
   };
 
-  // Add calculated isBlocked and normalizedStatus properties.
+  // Add calculated properties
   const augmentedIssues = issues.map((issue) => {
     const normStatus = normalizeStatus(issue.status);
 
     const hasUnresolvedDeps =
       issue.dependencyIssueIds &&
       issue.dependencyIssueIds.length > 0 &&
-      issue.dependencyIssueIds.some((depId: string) => {
-        const dep = issues.find((i) => i.id === depId);
+      issue.dependencyIssueIds.some(
+        (depId: string) => {
+          const dep = issues.find(
+            (i) => i.id === depId
+          );
 
-        return !dep || normalizeStatus(dep.status) !== "DONE";
-      });
+          return (
+            !dep ||
+            normalizeStatus(dep.status) !== "DONE"
+          );
+        }
+      );
 
     return {
       ...issue,
@@ -404,9 +475,44 @@ const KanbanBoard = ({
     };
   });
 
+  // Dynamic priority options
+  const priorityOptions = Array.from(
+    new Set(
+      augmentedIssues
+        .map((issue) =>
+          String(issue.priority || "").toUpperCase()
+        )
+        .filter(Boolean)
+    )
+  );
+
+  // Dynamic assignee options
+  const assigneeOptions = Array.from(
+    new Map(
+      augmentedIssues
+        .filter(
+          (issue) =>
+            issue.assigneeId || issue.assignee?.id
+        )
+        .map((issue) => {
+          const id = String(
+            issue.assigneeId || issue.assignee?.id
+          );
+
+          const name =
+            issue.assignee?.name ||
+            issue.assigneeName ||
+            issue.assignee?.email ||
+            id;
+
+          return [id, { id, name }];
+        })
+    ).values()
+  );
+
   if (!selectedProject) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-[#6B778C]">
+      <div className="flex h-full items-center justify-center px-4 text-center text-sm text-[#6B778C]">
         Select a project to view the board
       </div>
     );
@@ -419,44 +525,129 @@ const KanbanBoard = ({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className="flex h-full flex-col">
-        {/* Blocked Transition Error Banner */}
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
+
+        {/* Blocked Transition Error */}
         {transitionError && (
-          <div className="mb-4 flex items-center justify-between rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800 shrink-0">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-              <span className="font-medium">
+          <div className="mb-4 flex shrink-0 items-start justify-between gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div className="flex min-w-0 items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+
+              <span className="break-words font-medium">
                 {transitionError}
               </span>
             </div>
 
             <button
               onClick={() => setTransitionError(null)}
-              className="text-red-500 hover:text-red-700 p-1"
+              className="shrink-0 p-1 text-red-500 hover:text-red-700"
+              aria-label="Dismiss error"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
-        {/* Real-time status badge */}
-        <div className="mb-3 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
+        {/* Advanced Issue Filters */}
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
+
+          <select
+            value={filterPriority}
+            onChange={(e) =>
+              setFilterPriority(e.target.value)
+            }
+            className="h-9 min-w-[120px] rounded-md border border-gray-300 bg-white px-2 text-sm"
+            aria-label="Filter by priority"
+          >
+            <option value="ALL">All Priorities</option>
+
+            {priorityOptions.map((priority) => (
+              <option key={priority} value={priority}>
+                {priority.replace(/_/g, " ")}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterStatus}
+            onChange={(e) =>
+              setFilterStatus(e.target.value)
+            }
+            className="h-9 min-w-[120px] rounded-md border border-gray-300 bg-white px-2 text-sm"
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="DONE">Done</option>
+          </select>
+
+          <select
+            value={filterAssignee}
+            onChange={(e) =>
+              setFilterAssignee(e.target.value)
+            }
+            className="h-9 min-w-[140px] max-w-full rounded-md border border-gray-300 bg-white px-2 text-sm"
+            aria-label="Filter by assignee"
+          >
+            <option value="ALL">All Assignees</option>
+
+            {assigneeOptions.map((assignee) => (
+              <option
+                key={assignee.id}
+                value={assignee.id}
+              >
+                {assignee.name}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="date"
+            value={filterDueDate}
+            onChange={(e) =>
+              setFilterDueDate(e.target.value)
+            }
+            className="h-9 min-w-[140px] rounded-md border border-gray-300 bg-white px-2 text-sm"
+            aria-label="Filter by due date"
+            title="Filter by due date"
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              setFilterPriority("ALL");
+              setFilterStatus("ALL");
+              setFilterAssignee("ALL");
+              setFilterDueDate("");
+            }}
+            className="h-9 rounded-md px-3 text-sm font-medium text-[#0052CC] hover:bg-blue-50"
+          >
+            Clear Filters
+          </button>
+        </div>
+
+        {/* Real-time status */}
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+
             {isAccessRevoked &&
             revokedProjectId === selectedProject?.id ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 border border-red-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">
                 Project access revoked
               </span>
             ) : isConnected ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
                 </span>
+
                 Connected
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 border border-amber-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
                 Connecting real-time...
               </span>
@@ -471,32 +662,49 @@ const KanbanBoard = ({
           </div>
         </div>
 
+        {/* Board */}
         {loading ? (
           <div className="flex h-full items-center justify-center text-sm text-[#6B778C]">
             Loading board...
           </div>
         ) : (
-          <div className="flex flex-1 gap-4 pb-4 overflow-x-auto">
+          <div className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 touch-pan-x">
+
             {STATUS_COLUMNS.map((column) => {
               const columnIssues = augmentedIssues
                 .filter(
-                  (issue) => issue.normalizedStatus === column.id
+                  (issue) =>
+                    issue.normalizedStatus === column.id
                 )
                 .filter(
                   (issue) =>
-                    issue?.title?.toLowerCase().includes(searchQuery) ||
-                    issue?.key?.toLowerCase().includes(searchQuery)
+                    issue?.title
+                      ?.toLowerCase()
+                      .includes(searchQuery) ||
+                    issue?.key
+                      ?.toLowerCase()
+                      .includes(searchQuery)
                 )
                 .filter((issue) => {
                   if (!onlyMyIssues) return true;
 
-                  const assigneeId = String(issue?.assigneeId ?? "")
+                  const assigneeId = String(
+                    issue?.assigneeId ??
+                    issue?.assignee?.id ??
+                    ""
+                  )
                     .trim()
                     .toLowerCase();
-                  const currentUserId = String(user?.id ?? "")
+
+                  const currentUserId = String(
+                    user?.id ?? ""
+                  )
                     .trim()
                     .toLowerCase();
-                  const currentUserEmail = String(user?.email ?? "")
+
+                  const currentUserEmail = String(
+                    user?.email ?? ""
+                  )
                     .trim()
                     .toLowerCase();
 
@@ -507,10 +715,55 @@ const KanbanBoard = ({
                         assigneeId === currentUserEmail))
                   );
                 })
+                .filter((issue) => {
+                  if (filterPriority === "ALL") {
+                    return true;
+                  }
+
+                  return (
+                    String(issue.priority || "").toUpperCase() ===
+                    filterPriority
+                  );
+                })
+                .filter((issue) => {
+                  if (filterStatus === "ALL") {
+                    return true;
+                  }
+
+                  return (
+                    issue.normalizedStatus === filterStatus
+                  );
+                })
+                .filter((issue) => {
+                  if (filterAssignee === "ALL") {
+                    return true;
+                  }
+
+                  const assigneeId = String(
+                    issue.assigneeId ||
+                    issue.assignee?.id ||
+                    ""
+                  );
+
+                  return assigneeId === filterAssignee;
+                })
+                .filter((issue) => {
+                  if (!filterDueDate) return true;
+
+                  if (!issue.dueDate) return false;
+
+                  return (
+                    String(issue.dueDate).slice(0, 10) ===
+                    filterDueDate
+                  );
+                })
                 .sort((a, b) => {
                   if (recentlyUpdated) {
-                    const aUpdatedAt = Date.parse(a.updatedAt || "") || 0;
-                    const bUpdatedAt = Date.parse(b.updatedAt || "") || 0;
+                    const aUpdatedAt =
+                      Date.parse(a.updatedAt || "") || 0;
+
+                    const bUpdatedAt =
+                      Date.parse(b.updatedAt || "") || 0;
 
                     if (aUpdatedAt !== bUpdatedAt) {
                       return bUpdatedAt - aUpdatedAt;
@@ -519,16 +772,21 @@ const KanbanBoard = ({
 
                   const aOrder = Number(a.order) || 0;
                   const bOrder = Number(b.order) || 0;
+
                   return aOrder - bOrder;
                 });
 
               return (
-                <KanbanColumn
+                <div
                   key={column.id}
-                  column={column}
-                  issues={columnIssues}
-                  onIssueClick={handleIssueClick}
-                />
+                  className="w-[280px] min-w-[280px] shrink-0 sm:w-[300px] sm:min-w-[300px]"
+                >
+                  <KanbanColumn
+                    column={column}
+                    issues={columnIssues}
+                    onIssueClick={handleIssueClick}
+                  />
+                </div>
               );
             })}
           </div>
@@ -543,14 +801,16 @@ const KanbanBoard = ({
         onUpdate={fetchIssues}
       />
 
-      {/* Stable DragOverlay portal */}
+      {/* Drag Overlay */}
       {isMounted &&
         !loading &&
         createPortal(
           <DragOverlay
             dropAnimation={{
               sideEffects: defaultDropAnimationSideEffects({
-                styles: { active: { opacity: "0.5" } },
+                styles: {
+                  active: { opacity: "0.5" },
+                },
               }),
             }}
           >

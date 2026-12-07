@@ -1,10 +1,9 @@
+
 "use client";
 
-import React from "react";
-
-import { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FolderKanban, ArrowRight, AlertCircle } from "lucide-react";
+import { ArrowRight, AlertCircle, FolderKanban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,26 +18,21 @@ import { useAuth } from "@/lib/AuthContext";
 
 export default function Page() {
   const router = useRouter();
-  // const currentUser = {
-  //   id: "user-1",
-  //   name: "John Doe",
-  //   email: "john@example.com",
-  //   role: "ADMIN",
-  //   group: "Engineering",
-  //   avatar: "https://i.pravatar.cc/150?u=john",
-  //   createdAt: new Date().toISOString(),
-  // };
+  const { user } = useAuth();
+
   const [projectData, setProjectData] = useState({ name: "", key: "" });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuth();
-  if (!user) {
-    router.push("/login");
-    return null;
-  }
+
+  useEffect(() => {
+    if (user === null) {
+      router.replace("/login");
+    }
+  }, [user, router]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
 
     if (name === "key") {
       value = value.toUpperCase().replace(/[^A-Z]/g, "");
@@ -48,128 +42,169 @@ export default function Page() {
     setError("");
   };
 
-  const handleCreateProject = async (e: React.FormEvent) => {
+  const handleCreateProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (isLoading) return;
+
+    if (!projectData.name.trim()) {
+      setError("Project name is required");
+      return;
+    }
+
+    if (!projectData.key.trim()) {
+      setError("Project key is required");
+      return;
+    }
+
+    if (projectData.key.length > 5) {
+      setError("Project key must be 5 characters or less");
+      return;
+    }
+
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
     try {
-      if (!projectData.name.trim()) {
-        setError("Project name is required");
-        setIsLoading(false);
-        return;
-      }
-
-      if (!projectData.key.trim()) {
-        setError("Project key is required");
-        setIsLoading(false);
-        return;
-      }
-
-      if (projectData.key.length > 5) {
-        setError("Project key must be 5 characters or less");
-        setIsLoading(false);
-        return;
-      }
       await axiosInstance.post("/api/projects", {
-        name: projectData.name,
+        name: projectData.name.trim(),
         key: projectData.key,
         ownerId: user.id,
       });
 
       router.push("/");
-    } catch (err) {
+    } catch {
       setError("Failed to create project. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-[#172B4D]">
-          Create a new project
-        </h1>
-        <p className="text-[#5E6C84] text-sm mt-2">
-          Set up a new project to start managing your work
-        </p>
+  if (!user) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center p-4">
+        <p className="text-sm text-[#6B778C]">Checking authentication...</p>
       </div>
+    );
+  }
 
-      <div className="max-w-md">
-        <Card className="border shadow-md">
-          <CardHeader>
-            <CardTitle className="text-lg">Project details</CardTitle>
-            <CardDescription>
-              Provide basic information about your project
+  return (
+    <main className="min-h-full overflow-y-auto bg-[#F4F5F7] p-3 sm:p-6 lg:p-8">
+      <div className="mx-auto w-full max-w-3xl">
+        <div className="mb-5 flex items-start gap-3 sm:mb-8">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0052CC] text-white sm:h-12 sm:w-12">
+            <FolderKanban className="h-5 w-5 sm:h-6 sm:w-6" />
+          </div>
+
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-[#172B4D] sm:text-2xl lg:text-3xl">
+              Create a new project
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-[#5E6C84] sm:text-sm">
+              Set up a new project to start managing your work.
+            </p>
+          </div>
+        </div>
+
+        <Card className="w-full border shadow-sm sm:shadow-md">
+          <CardHeader className="space-y-1 p-4 sm:p-6">
+            <CardTitle className="text-base sm:text-lg">
+              Project details
+            </CardTitle>
+            <CardDescription className="text-xs sm:text-sm">
+              Provide basic information about your project.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateProject} className="space-y-4">
+
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            <form onSubmit={handleCreateProject} className="space-y-5">
               {error && (
-                <div className="flex gap-3 rounded-md bg-red-50 p-3 text-sm text-red-700">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                  <span>{error}</span>
+                <div
+                  role="alert"
+                  className="flex items-start gap-3 rounded-md bg-red-50 p-3 text-sm text-red-700"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="break-words">{error}</span>
                 </div>
               )}
 
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-[#6B778C]">
+                <label
+                  htmlFor="project-name"
+                  className="text-xs font-bold uppercase text-[#6B778C]"
+                >
                   Project name
                 </label>
+
                 <Input
+                  id="project-name"
                   type="text"
                   name="name"
                   placeholder="e.g., Platform Services"
                   required
-                  className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                  maxLength={100}
+                  className="h-10 w-full border-[#DFE1E6] focus-visible:ring-[#0052CC]"
                   value={projectData.name}
                   onChange={handleInputChange}
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase text-[#6B778C]">
+                <label
+                  htmlFor="project-key"
+                  className="text-xs font-bold uppercase text-[#6B778C]"
+                >
                   Project key
                 </label>
+
                 <Input
+                  id="project-key"
                   type="text"
                   name="key"
                   placeholder="e.g., PS"
                   maxLength={5}
                   required
-                  className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                  autoCapitalize="characters"
+                  className="h-10 w-full border-[#DFE1E6] focus-visible:ring-[#0052CC]"
                   value={projectData.key}
                   onChange={handleInputChange}
                 />
-                <p className="text-xs text-[#6B778C]">
+
+                <p className="text-xs leading-relaxed text-[#6B778C]">
                   Used for issue keys (e.g., {projectData.key || "PS"}-1).
-                  Letters only, max 5 characters.
+                  Letters only, maximum 5 characters.
                 </p>
               </div>
 
-              <div className="space-y-3 pt-4">
-                <Button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6]"
-                >
-                  {isLoading ? "Creating..." : "Create project"}
-                  {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
-                </Button>
-
+              <div className="flex flex-col gap-3 border-t border-[#DFE1E6] pt-4 sm:flex-row sm:justify-end">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => router.back()}
                   disabled={isLoading}
-                  className="w-full"
+                  className="w-full sm:w-auto sm:min-w-28"
                 >
                   Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto sm:min-w-40"
+                >
+                  {isLoading ? "Creating..." : "Create project"}
+                  {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

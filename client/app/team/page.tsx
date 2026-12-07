@@ -54,7 +54,6 @@ const Page = () => {
   const [projectLoading, setProjectLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // GET PROJECT DETAILS
   const fetchProjectDetails = useCallback(
     async (projectId: string): Promise<Project> => {
       const response = await axiosInstance.get(
@@ -66,7 +65,6 @@ const Page = () => {
     []
   );
 
-  // SELECT FIRST PROJECT IF NONE SELECTED
   useEffect(() => {
     let cancelled = false;
 
@@ -90,6 +88,7 @@ const Page = () => {
         }
       } catch (err) {
         console.error("Project loading error:", err);
+
         if (!cancelled) {
           setError("Unable to load projects.");
         }
@@ -107,7 +106,6 @@ const Page = () => {
     };
   }, [selectedProject?.id, setSelectedProject]);
 
-  // FETCH TEAM MEMBERS
   const fetchMembers = useCallback(async () => {
     const projectId = selectedProject?.id;
 
@@ -122,21 +120,21 @@ const Page = () => {
 
       const project = await fetchProjectDetails(String(projectId));
 
-      // If backend already returns populated members
       if (Array.isArray(project.members)) {
         setTeamMembers(project.members);
         return;
       }
 
-      // Otherwise fetch members using their IDs
       const memberIds = Array.isArray(project.memberIds)
-        ? project.memberIds.map((member: any) =>
-            String(
-              typeof member === "object"
-                ? member.id || member._id || ""
-                : member
+        ? project.memberIds
+            .map((member: any) =>
+              String(
+                typeof member === "object"
+                  ? member.id || member._id || ""
+                  : member
+              )
             )
-          ).filter(Boolean)
+            .filter(Boolean)
         : [];
 
       if (memberIds.length === 0) {
@@ -175,7 +173,6 @@ const Page = () => {
     }
   }, [selectedProject?.id, fetchMembers]);
 
-  // ADD MEMBER
   const handleAddMember = async () => {
     if (!selectedProject?.id) {
       alert("Please select a project first.");
@@ -197,7 +194,6 @@ const Page = () => {
     }
 
     const email = emailInput.trim().toLowerCase();
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email)) {
@@ -231,7 +227,6 @@ const Page = () => {
       setLoading(true);
       setError("");
 
-      // CREATE USER
       const response = await axiosInstance.post(
         "/api/users/signup",
         {
@@ -244,14 +239,12 @@ const Page = () => {
         }
       );
 
-      // Signup returns the created user directly.
       const newUserId = response.data?.id;
 
       if (!newUserId) {
         throw new Error("User ID was not returned by signup API.");
       }
 
-      // GET LATEST PROJECT
       const project = await fetchProjectDetails(
         String(selectedProject.id)
       );
@@ -266,7 +259,6 @@ const Page = () => {
           )
         : [];
 
-      // UPDATE MEMBER IDS
       const updatedIds = Array.from(
         new Set([...existingIds, String(newUserId)])
       );
@@ -300,7 +292,6 @@ const Page = () => {
     }
   };
 
-  // DELETE MEMBER FROM PROJECT
   const handleDeleteMember = async (
     userId: string,
     memberName: string
@@ -362,7 +353,6 @@ const Page = () => {
     }
   };
 
-  // GROUP FILTER
   const groups = Array.from(
     new Set(
       teamMembers.map(
@@ -378,31 +368,28 @@ const Page = () => {
       )
     : teamMembers;
 
-  // LOADING
   if (projectLoading) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="flex h-full min-h-[200px] items-center justify-center px-4 text-center text-sm text-[#6B778C]">
         Loading project...
       </div>
     );
   }
 
-  // MAIN UI
   return (
-    <div className="relative flex h-full flex-col bg-[#F4F5F7] p-8 overflow-auto">
-
+    <div className="relative flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-[#F4F5F7] p-3 sm:p-4 lg:p-6">
       {loading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/70">
-          <p className="text-sm text-[#6B778C]">
+          <p className="rounded-md bg-white px-4 py-3 text-sm text-[#6B778C] shadow">
             Updating team...
           </p>
         </div>
       )}
 
-      <header className="mb-8 flex items-center justify-between gap-4">
-
-        <div>
-          <h1 className="text-3xl font-bold text-[#172B4D]">
+      {/* Header */}
+      <header className="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-[#172B4D] sm:text-3xl">
             Team Management
           </h1>
 
@@ -412,23 +399,23 @@ const Page = () => {
         </div>
 
         <Button
-          className="bg-[#0052CC] text-white hover:bg-[#0747A6]"
+          className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto"
           onClick={handleAddMember}
           disabled={loading || !selectedProject?.id}
         >
           <UserPlus className="mr-2 h-4 w-4" />
           Add Member
         </Button>
-
       </header>
 
+      {/* Error */}
       {error && (
-        <div className="mb-4 rounded-md border border-red-300 bg-white p-3 text-sm text-red-600">
-          {error}
+        <div className="mb-4 flex flex-col gap-2 rounded-md border border-red-300 bg-white p-3 text-sm text-red-600 sm:flex-row sm:items-center sm:justify-between">
+          <span className="break-words">{error}</span>
 
           <Button
             variant="outline"
-            className="ml-3"
+            className="w-full sm:w-auto"
             onClick={fetchMembers}
             disabled={loading}
           >
@@ -438,16 +425,15 @@ const Page = () => {
       )}
 
       {!selectedProject ? (
-        <div className="flex flex-1 items-center justify-center">
+        <div className="flex flex-1 items-center justify-center px-4 text-center text-sm text-[#5E6C84]">
           No project available. Please create a project first.
         </div>
       ) : (
         <>
-          {/* GROUP FILTER */}
-
-          <div className="mb-6 flex flex-wrap gap-2">
-
+          {/* Group Filter */}
+          <div className="mb-5 flex flex-wrap gap-2 sm:mb-6">
             <Button
+              size="sm"
               variant={selectedGroup === null ? "default" : "outline"}
               onClick={() => setSelectedGroup(null)}
               className={
@@ -462,6 +448,7 @@ const Page = () => {
             {groups.map((group) => (
               <Button
                 key={group}
+                size="sm"
                 variant={
                   selectedGroup === group ? "default" : "outline"
                 }
@@ -475,15 +462,96 @@ const Page = () => {
                 {group}
               </Button>
             ))}
-
           </div>
 
-          {/* TEAM TABLE */}
+          {/* Mobile Member Cards */}
+          <div className="space-y-3 md:hidden">
+            {filteredMembers.length > 0 ? (
+              filteredMembers.map((member, index) => {
+                const memberId = String(
+                  member.id || member._id || ""
+                );
 
-          <div className="flex-1 overflow-y-auto rounded-lg border bg-white">
+                const memberName =
+                  member.name || "Unknown User";
 
+                return (
+                  <div
+                    key={memberId || index}
+                    className="rounded-lg border bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar className="h-10 w-10 shrink-0">
+                          <AvatarImage
+                            src={member.avatar || ""}
+                            alt={memberName}
+                          />
+
+                          <AvatarFallback>
+                            {memberName.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+
+                        <div className="min-w-0">
+                          <p className="break-words font-semibold text-[#172B4D]">
+                            {memberName}
+                          </p>
+
+                          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-[#5E6C84]">
+                            <Mail className="h-3.5 w-3.5 shrink-0" />
+                            <span className="break-all">
+                              {member.email || "No email"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 shrink-0 text-red-500 hover:bg-red-50 hover:text-red-700"
+                        onClick={() =>
+                          handleDeleteMember(memberId, memberName)
+                        }
+                        disabled={loading || !memberId}
+                        aria-label={`Remove ${memberName}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+                      <Badge
+                        className={
+                          member.role === "ADMIN"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-blue-100 text-blue-800"
+                        }
+                      >
+                        {member.role || "USER"}
+                      </Badge>
+
+                      <Badge
+                        variant="outline"
+                        className="bg-[#EBECF0]"
+                      >
+                        {member.group || "Unassigned"}
+                      </Badge>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="rounded-lg border bg-white py-8 text-center text-sm text-[#6B778C]">
+                {loading ? "Loading members..." : "No members found"}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop and Tablet Table */}
+          <div className="hidden min-w-0 flex-1 overflow-auto rounded-lg border bg-white md:block">
             <Table>
-
               <TableHeader className="sticky top-0 bg-[#F4F5F7]">
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -495,10 +563,8 @@ const Page = () => {
               </TableHeader>
 
               <TableBody>
-
                 {filteredMembers.length > 0 ? (
                   filteredMembers.map((member, index) => {
-
                     const memberId = String(
                       member.id || member._id || ""
                     );
@@ -507,39 +573,32 @@ const Page = () => {
                       member.name || "Unknown User";
 
                     return (
-                      <TableRow
-                        key={memberId || index}
-                      >
-
+                      <TableRow key={memberId || index}>
                         <TableCell>
                           <div className="flex items-center gap-3">
-
                             <Avatar className="h-8 w-8">
-
                               <AvatarImage
                                 src={member.avatar || ""}
                                 alt={memberName}
                               />
 
                               <AvatarFallback>
-                                {memberName
-                                  .charAt(0)
-                                  .toUpperCase()}
+                                {memberName.charAt(0).toUpperCase()}
                               </AvatarFallback>
-
                             </Avatar>
 
                             <span className="font-semibold">
                               {memberName}
                             </span>
-
                           </div>
                         </TableCell>
 
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Mail className="h-4 w-4" />
-                            {member.email || "No email"}
+                            <Mail className="h-4 w-4 shrink-0" />
+                            <span className="break-all">
+                              {member.email || "No email"}
+                            </span>
                           </div>
                         </TableCell>
 
@@ -570,10 +629,7 @@ const Page = () => {
                             size="icon"
                             className="text-red-500 hover:text-red-700"
                             onClick={() =>
-                              handleDeleteMember(
-                                memberId,
-                                memberName
-                              )
+                              handleDeleteMember(memberId, memberName)
                             }
                             disabled={loading || !memberId}
                             aria-label={`Remove ${memberName}`}
@@ -581,7 +637,6 @@ const Page = () => {
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </TableCell>
-
                       </TableRow>
                     );
                   })
@@ -591,21 +646,15 @@ const Page = () => {
                       colSpan={5}
                       className="py-8 text-center text-[#6B778C]"
                     >
-                      {loading
-                        ? "Loading members..."
-                        : "No members found"}
+                      {loading ? "Loading members..." : "No members found"}
                     </TableCell>
                   </TableRow>
                 )}
-
               </TableBody>
-
             </Table>
-
           </div>
         </>
       )}
-
     </div>
   );
 };

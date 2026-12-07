@@ -58,6 +58,26 @@ const getTodayDate = () => {
   return date.toISOString().slice(0, 10);
 };
 
+const getDueDateStatus = (dueDate?: string, status?: string) => {
+  if (!dueDate) return null;
+  if (status === "DONE") return "Completed";
+
+  const today = getTodayDate();
+  const soonDate = new Date(`${today}T00:00:00`);
+  soonDate.setDate(soonDate.getDate() + 3);
+
+  const soon = [
+    soonDate.getFullYear(),
+    String(soonDate.getMonth() + 1).padStart(2, "0"),
+    String(soonDate.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  if (dueDate < today) return "Overdue";
+  if (dueDate <= soon) return "Due Soon";
+
+  return "On Track";
+};
+
 const formatFileSize = (bytes: number) => {
   if (!bytes || bytes === 0) return "0 B";
   const k = 1024;
@@ -461,6 +481,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         sprintId: localIssue.sprintId ?? null,
         order: localIssue.order ?? 0,
         comments: localIssue.comments ?? [],
+        dueDate: localIssue.dueDate ?? null,
       });
 
       setLocalIssue(res.data);
@@ -516,6 +537,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         sprintId: localIssue.sprintId ?? null,
         order: localIssue.order ?? 0,
         comments: localIssue.comments ?? [],
+        dueDate: localIssue.dueDate ?? null,
       };
 
       const res = await axiosInstance.put(
@@ -612,7 +634,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
 
       setLocalIssue(res.data);
       setIsEditingTitleAndDesc(false);
-      setSuccessBanner("Issue title and description updated successfully");
+      setSuccessBanner("Issue details updated successfully");
       setTimeout(() => setSuccessBanner(""), 4000);
       onUpdate?.();
     } catch (err: any) {
@@ -2241,6 +2263,42 @@ const IssueModel: React.FC<IssueModelProps> = ({
                 </select>
               </div>
 
+              {/* Due Date */}
+              <div>
+                <label className="text-xs font-bold uppercase text-[#5E6C84] mb-2 block">
+                  Due Date
+                </label>
+
+                {localIssue.dueDate ? (
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-[#172B4D]">
+                      {new Date(`${localIssue.dueDate}T00:00:00`).toLocaleDateString()}
+                    </div>
+
+                    {(() => {
+                      const dueStatus = getDueDateStatus(
+                        localIssue.dueDate,
+                        localIssue.status
+                      );
+
+                      const statusClasses: Record<string, string> = {
+                        Completed: "bg-green-100 text-green-800",
+                        Overdue: "bg-red-100 text-red-800",
+                        "Due Soon": "bg-amber-100 text-amber-800",
+                        "On Track": "bg-blue-100 text-blue-800",
+                      };
+
+                      return (
+                        <Badge className={statusClasses[dueStatus || "On Track"]}>
+                          {dueStatus}
+                        </Badge>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <p className="text-xs text-gray-500">No due date set</p>
+                )}
+              </div>
               {/* Priority Selector */}
               <div>
                 <label className="text-xs font-bold uppercase text-[#5E6C84] mb-1 block">

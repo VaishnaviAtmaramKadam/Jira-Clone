@@ -1,4 +1,6 @@
+
 "use client";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,18 +13,19 @@ import {
 import type { Project } from "@/lib/AuthContext";
 import { useAuth } from "@/lib/AuthContext";
 import axiosInstance from "@/lib/Axiosinstance";
-import { Calendar, Plus, Users } from "lucide-react";
-import { projectShutdown } from "next/dist/build/swc/generated-native";
+import { Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
-const page = () => {
+const Page = () => {
   const router = useRouter();
   const { user, setSelectedProject } = useAuth();
+
   const [project, setProject] = useState<Project[]>([]);
   const [issuesbyproject, setissuesbyproject] = useState<any>({});
   const [loading, setloading] = useState(false);
+
   const fetchproject = async () => {
     try {
       setloading(true);
@@ -34,9 +37,13 @@ const page = () => {
       setloading(false);
     }
   };
+
   const fetchissuesforproject = async (projectid: string) => {
     try {
-      const res = await axiosInstance.get(`api/issues/project/${projectid}`);
+      const res = await axiosInstance.get(
+        `/api/issues/project/${projectid}`
+      );
+
       setissuesbyproject((prev: any) => ({
         ...prev,
         [projectid]: res.data,
@@ -45,165 +52,146 @@ const page = () => {
       console.error(error);
     }
   };
+
   useEffect(() => {
     if (!user) return;
     fetchproject();
   }, [user]);
+
   useEffect(() => {
     project.forEach((project: any) => {
       fetchissuesforproject(project.id);
     });
   }, [project]);
+
+  const redirectproject = () => {
+    router.push("/create-project");
+  };
+
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-[#6B778C]">
+      <div className="flex h-full min-h-[200px] items-center justify-center px-4 text-center text-sm text-[#6B778C]">
         Loading projects…
       </div>
     );
   }
-  // const projects = [
-  //   {
-  //     id: "proj-1",
-  //     name: "Platform Services",
-  //     key: "PS",
-  //     ownerId: "user-1",
-  //     memberIds: ["user-1", "user-2"],
-  //     createdAt: new Date().toISOString(),
-  //     description: "Core platform infrastructure and services",
-  //   },
-  // ];
-  // const sprints = {
-  //   id: "sprint-1",
-  //   name: "Sprint 1",
-  //   projectId: "proj-1",
-  //   startDate: new Date().toISOString(),
-  //   endDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-  //   status: "ACTIVE",
-  //   goal: "Implement core authentication and payment fixes",
-  // };
-  // const issues = [
-  //   {
-  //     id: "1",
-  //     key: "PS-124",
-  //     title: "Implement user authentication flow",
-  //     description: "Add OAuth and JWT token support",
-  //     type: "TASK",
-  //     status: "TODO",
-  //     priority: "HIGH",
-  //     projectId: "proj-1",
-  //     reporterId: "user-1",
-  //     assigneeId: "user-2",
-  //     order: 0,
-  //     createdAt: new Date().toISOString(),
-  //     updatedAt: new Date().toISOString(),
-  //     comments: [],
-  //   },
-  //   {
-  //     id: "2",
-  //     key: "PS-125",
-  //     title: "Fix critical bug in payment processing",
-  //     description: "Payment gateway timeout issue",
-  //     type: "BUG",
-  //     status: "IN_PROGRESS",
-  //     priority: "HIGH",
-  //     projectId: "proj-1",
-  //     reporterId: "user-1",
-  //     assigneeId: "user-1",
-  //     order: 0,
-  //     createdAt: new Date().toISOString(),
-  //     updatedAt: new Date().toISOString(),
-  //     comments: [],
-  //   },
-  // ];
-  const redirectproject = () => {
-    router.push("/create-project");
-  };
+
   return (
-    <div className="flex h-full flex-col p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-[#172B4D] mb-2">Projects</h1>
-        <p className="text-[#5E6C84]">Manage and view all your projects</p>
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-y-auto p-3 sm:p-4 lg:p-6">
+      {/* Page Header */}
+      <div className="mb-4 sm:mb-6">
+        <h1 className="mb-1 text-2xl font-bold text-[#172B4D] sm:text-3xl">
+          Projects
+        </h1>
+
+        <p className="text-sm text-[#5E6C84] sm:text-base">
+          Manage and view all your projects
+        </p>
       </div>
 
+      {/* Create Project */}
       <Button
-        className="mb-6 bg-[#0052CC] text-white hover:bg-[#0747A6] w-fit"
+        className="mb-5 w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:mb-6 sm:w-fit"
         onClick={redirectproject}
       >
-        <Plus className="h-4 w-4 mr-2" />
+        <Plus className="mr-2 h-4 w-4" />
         Create Project
       </Button>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {project.map((project: any) => {
-          const projectIssues = issuesbyproject[project.id] || [];
 
-          return (
-            <Card
-              key={project.id}
-              className="hover:shadow-lg transition-shadow cursor-pointer"
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-[#172B4D]">
-                      {project.name}
-                    </CardTitle>
-                    <CardDescription>Key: {project.key}</CardDescription>
-                  </div>
-                  <Badge variant="outline">{project.key}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <p className="text-sm text-[#5E6C84]">
-                    {project.description || "No description"}
-                  </p>
+      {/* Project Cards */}
+      {project.length > 0 && (
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {project.map((project: any) => {
+            const projectIssues = issuesbyproject[project.id] || [];
+            const memberCount = project.memberIds?.length || 0;
 
-                  <div className="flex items-center gap-4 text-sm">
-                    <div className="flex items-center gap-2 text-[#5E6C84]">
-                      <Users className="h-4 w-4" />
-                      <span>{project.memberIds.length} members</span>
+            return (
+              <Card
+                key={project.id}
+                className="min-w-0 cursor-pointer overflow-hidden transition-shadow hover:shadow-lg"
+              >
+                <CardHeader className="p-4 sm:p-6">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <CardTitle className="break-words text-base text-[#172B4D] sm:text-lg">
+                        {project.name}
+                      </CardTitle>
+
+                      <CardDescription className="mt-1 text-xs sm:text-sm">
+                        Key: {project.key}
+                      </CardDescription>
                     </div>
-                    <div className="flex items-center gap-2 text-[#5E6C84]">
-                      <span>{projectIssues.length} issues</span>
-                    </div>
-                  </div>
 
-                  {/* {activeSprint && (
-                    <div className="mt-4 p-3 rounded bg-blue-50 border border-blue-200">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Calendar className="h-4 w-4 text-blue-600" />
-                        <span className="font-semibold text-blue-900 text-sm">
-                          {activeSprint.name}
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 text-xs"
+                    >
+                      {project.key}
+                    </Badge>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+                  <div className="space-y-4">
+                    <p className="min-h-[40px] break-words text-sm text-[#5E6C84]">
+                      {project.description || "No description"}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#5E6C84] sm:text-sm">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 shrink-0" />
+                        <span>
+                          {memberCount} members
                         </span>
                       </div>
-                      <p className="text-xs text-blue-700">
-                        Active sprint • {activeSprint.goal || "No goal set"}
-                      </p>
-                    </div>
-                  )} */}
 
-                  <Link href={`/`} onClick={() => setSelectedProject(project)}>
-                    <Button
-                      variant="outline"
-                      className="w-full mt-4 text-[#0052CC] border-[#0052CC] hover:bg-[#DEEBFF] bg-transparent"
+                      <div className="flex items-center gap-2">
+                        <span>
+                          {projectIssues.length} issues
+                        </span>
+                      </div>
+                    </div>
+
+                    <Link
+                      href="/"
+                      className="block"
+                      onClick={() => setSelectedProject(project)}
                     >
-                      View Board
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                      <Button
+                        variant="outline"
+                        className="mt-2 w-full border-[#0052CC] bg-transparent text-[#0052CC] hover:bg-[#DEEBFF]"
+                      >
+                        View Board
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Empty State */}
       {project.length === 0 && (
-        <div className="flex flex-col items-center justify-center h-full">
-          <p className="text-[#5E6C84] mb-4">No projects yet</p>
+        <div className="flex min-h-[250px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[#DFE1E6] px-4 py-10 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#DEEBFF]">
+            <Users className="h-6 w-6 text-[#0052CC]" />
+          </div>
+
+          <p className="mb-2 font-semibold text-[#172B4D]">
+            No projects yet
+          </p>
+
+          <p className="mb-4 text-sm text-[#5E6C84]">
+            Create your first project to get started.
+          </p>
+
           <Button
             className="bg-[#0052CC] text-white hover:bg-[#0747A6]"
             onClick={redirectproject}
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="mr-2 h-4 w-4" />
             Create your first project
           </Button>
         </div>
@@ -212,4 +200,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;

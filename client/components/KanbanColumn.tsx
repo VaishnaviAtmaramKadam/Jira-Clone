@@ -1,4 +1,6 @@
+
 "use client";
+
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -8,15 +10,32 @@ import React from "react";
 import KanbanCard from "./KanbanCard";
 
 const KanbanColumn = ({ column, issues, onIssueClick }: any) => {
-  const { setNodeRef } = useDroppable({
+  const { setNodeRef, isOver } = useDroppable({
     id: column.id,
   });
+
   return (
-    <div className="w-[280px] flex-shrink-0 rounded-lg bg-[#F4F5F7] p-2 flex flex-col h-full">
-      <h3 className="mb-3 px-2 text-xs font-semibold uppercase text-[#5E6C84]">
-        {column.title} ({issues.length})
+    <div
+      className={`flex h-full max-h-full w-full flex-col rounded-lg border p-2 sm:p-3 ${
+        isOver
+          ? "border-blue-300 bg-blue-50"
+          : "border-transparent bg-[#F4F5F7]"
+      }`}
+    >
+      {/* Column Header */}
+      <h3 className="mb-3 flex shrink-0 items-center justify-between gap-2 px-1 text-xs font-semibold uppercase tracking-wide text-[#5E6C84] sm:px-2">
+        <span className="truncate">{column.title}</span>
+
+        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-[#42526E]">
+          {issues.length}
+        </span>
       </h3>
-      <div ref={setNodeRef} className="flex-1 space-y-2">
+
+      {/* Droppable Issue List */}
+      <div
+        ref={setNodeRef}
+        className="min-h-[100px] flex-1 space-y-2 overflow-y-auto overscroll-y-contain"
+      >
         <SortableContext
           items={issues.map((i: any) => i.id)}
           strategy={verticalListSortingStrategy}
@@ -31,6 +50,13 @@ const KanbanColumn = ({ column, issues, onIssueClick }: any) => {
           ))}
         </SortableContext>
       </div>
+
+      {/* Empty Column Message */}
+      {issues.length === 0 && (
+        <div className="pointer-events-none py-4 text-center text-xs text-[#8993A4]">
+          No issues
+        </div>
+      )}
     </div>
   );
 };

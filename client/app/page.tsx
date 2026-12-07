@@ -70,33 +70,39 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-full flex-col p-6 overflow-hidden">
-      <div className="mb-6 flex flex-col gap-4">
-        <div className="flex items-center gap-2 text-sm text-[#5E6C84]">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 md:p-6">
+      {/* Page Header */}
+      <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-6 sm:gap-4">
+
+        {/* Breadcrumb */}
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-xs text-[#5E6C84] sm:text-sm">
           <span>Projects</span>
-          <ChevronRight className="h-4 w-4" />
-          <span>{selectedProject?.name || "Platform Services"}</span>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+          <span className="max-w-[130px] truncate sm:max-w-none">
+            {selectedProject?.name || "Platform Services"}
+          </span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
           <span>Kanban Board</span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-[#172B4D]">
+        {/* Title and Actions */}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-xl font-semibold text-[#172B4D] sm:text-2xl">
             Kanban Board
           </h1>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <Button
               variant="outline"
               size="sm"
               onClick={handleShareBoard}
-              className="h-8 px-2.5 text-xs text-[#42526E] border-[#DFE1E6] hover:bg-gray-100 flex items-center gap-1.5"
+              className="flex h-8 items-center gap-1.5 border-[#DFE1E6] px-2.5 text-xs text-[#42526E] hover:bg-gray-100"
               title="Share board URL"
             >
               {copied ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                  <span className="text-green-700 font-medium">
+                  <span className="font-medium text-green-700">
                     Copied!
                   </span>
                 </>
@@ -113,14 +119,14 @@ export default function Home() {
                 variant="outline"
                 size="icon"
                 onClick={() => setShowMenu((prev) => !prev)}
-                className="h-8 w-8 text-[#42526E] border-[#DFE1E6] hover:bg-gray-100"
+                className="h-8 w-8 border-[#DFE1E6] text-[#42526E] hover:bg-gray-100"
                 title="Board options"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
 
               {showMenu && (
-                <div className="absolute right-0 mt-1 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 z-50 border border-[#DFE1E6]">
+                <div className="absolute right-0 z-50 mt-1 w-48 rounded-md border border-[#DFE1E6] bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5">
                   <button
                     onClick={() => {
                       setShowMenu(false);
@@ -160,12 +166,12 @@ export default function Home() {
         </div>
 
         {/* Board Filters */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex -space-x-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
+          <div className="flex shrink-0 -space-x-2">
             {[1, 2, 3, 4].map((i) => (
               <Avatar
                 key={i}
-                className="h-8 w-8 border-2 border-white rounded-full"
+                className="h-8 w-8 rounded-full border-2 border-white"
               >
                 <AvatarImage src={`https://i.pravatar.cc/150?u=${i}`} />
                 <AvatarFallback>U{i}</AvatarFallback>
@@ -178,9 +184,9 @@ export default function Home() {
             size="sm"
             onClick={() => setOnlyMyIssues((prev) => !prev)}
             aria-pressed={onlyMyIssues}
-            className={`h-8 rounded-full border-dashed ${
+            className={`h-8 rounded-full border-dashed text-xs ${
               onlyMyIssues
-                ? "bg-[#DEEBFF] border-[#0052CC] text-[#0052CC]"
+                ? "border-[#0052CC] bg-[#DEEBFF] text-[#0052CC]"
                 : "bg-transparent"
             }`}
           >
@@ -192,9 +198,9 @@ export default function Home() {
             size="sm"
             onClick={() => setRecentlyUpdated((prev) => !prev)}
             aria-pressed={recentlyUpdated}
-            className={`h-8 rounded-full border-dashed ${
+            className={`h-8 rounded-full border-dashed text-xs ${
               recentlyUpdated
-                ? "bg-[#DEEBFF] border-[#0052CC] text-[#0052CC]"
+                ? "border-[#0052CC] bg-[#DEEBFF] text-[#0052CC]"
                 : "bg-transparent"
             }`}
           >
@@ -203,8 +209,9 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-x-auto min-h-0">
-        <Suspense fallback={<div>Loading board...</div>}>
+      {/* Kanban Board */}
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
+        <Suspense fallback={<div className="p-4 text-sm">Loading board...</div>}>
           <KanbanBoard
             onlyMyIssues={onlyMyIssues}
             recentlyUpdated={recentlyUpdated}

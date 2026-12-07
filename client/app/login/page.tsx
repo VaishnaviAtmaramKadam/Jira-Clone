@@ -24,6 +24,7 @@ import React, { useEffect, useState } from "react";
 
 const Page = () => {
   const router = useRouter();
+  const { login } = useAuth();
 
   const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -39,14 +40,11 @@ const Page = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const { login } = useAuth();
-
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("expired") === "true") {
-        setError("Your session has expired. Please sign in to continue.");
-      }
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("expired") === "true") {
+      setError("Your session has expired. Please sign in to continue.");
     }
   }, []);
 
@@ -62,8 +60,10 @@ const Page = () => {
     setSuccess("");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (isLoading) return;
 
     setIsLoading(true);
     setError("");
@@ -102,8 +102,12 @@ const Page = () => {
     }
   };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleForgotPassword = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
+
+    if (isLoading) return;
 
     setIsLoading(true);
     setError("");
@@ -128,73 +132,86 @@ const Page = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7] p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded bg-[#0052CC] text-white">
-            <FolderKanban className="h-8 w-8" />
+    <main className="flex min-h-screen items-center justify-center overflow-y-auto bg-[#F4F5F7] px-3 py-8 sm:px-6 sm:py-10">
+      <div className="w-full max-w-md space-y-5 sm:space-y-7">
+        {/* Logo and Heading */}
+        <div className="flex flex-col items-center gap-3 text-center sm:gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#0052CC] text-white shadow-sm sm:h-14 sm:w-14">
+            <FolderKanban className="h-7 w-7 sm:h-8 sm:w-8" />
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#172B4D]">
+          <h1 className="text-xl font-bold tracking-tight text-[#172B4D] sm:text-2xl">
             {showForgotPassword
               ? "Reset your password"
               : isSignUp
-              ? "Create your account"
-              : "Log in to your account"}
+                ? "Create your account"
+                : "Log in to your account"}
           </h1>
         </div>
 
-        <Card className="border-none shadow-xl">
-          <CardHeader>
+        {/* Authentication Card */}
+        <Card className="w-full border-none shadow-lg sm:shadow-xl">
+          <CardHeader className="space-y-2 p-4 sm:p-6">
             <CardTitle className="text-lg">
               {showForgotPassword
                 ? "Forgot Password"
                 : isSignUp
-                ? "Get started"
-                : "Welcome back"}
+                  ? "Get started"
+                  : "Welcome back"}
             </CardTitle>
 
-            <CardDescription>
+            <CardDescription className="text-xs leading-relaxed sm:text-sm">
               {showForgotPassword
                 ? "Enter your registered email address to request a password reset."
                 : isSignUp
-                ? "Create an account to start managing your projects"
-                : "Enter your credentials to access your Jira projects"}
+                  ? "Create an account to start managing your projects."
+                  : "Enter your credentials to access your Jira projects."}
             </CardDescription>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            {/* Error Message */}
             {error && (
-              <div className="mb-4 flex gap-3 rounded-md bg-red-50 p-3 text-sm text-red-700">
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-3 rounded-md bg-red-50 p-3 text-xs leading-relaxed text-red-700 sm:text-sm"
+              >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+                <span className="break-words">{error}</span>
               </div>
             )}
 
+            {/* Success Message */}
             {success && (
-              <div className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+              <div
+                role="status"
+                className="mb-4 rounded-md bg-green-50 p-3 text-xs leading-relaxed text-green-700 sm:text-sm"
+              >
                 {success}
               </div>
             )}
 
+            {/* Forgot Password Form */}
             {showForgotPassword ? (
-              <form
-                onSubmit={handleForgotPassword}
-                className="space-y-4"
-              >
+              <form onSubmit={handleForgotPassword} className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase text-[#6B778C]">
+                  <label
+                    htmlFor="forgot-email"
+                    className="text-xs font-bold uppercase text-[#6B778C]"
+                  >
                     Email address
                   </label>
 
                   <Input
+                    id="forgot-email"
                     type="email"
                     name="email"
                     placeholder="name@company.com"
+                    autoComplete="email"
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                    className="h-10 w-full border-[#DFE1E6] focus-visible:ring-[#0052CC]"
                   />
                 </div>
 
@@ -204,9 +221,7 @@ const Page = () => {
                   className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6]"
                 >
                   {isLoading ? "Sending..." : "Send Reset Link"}
-                  {!isLoading && (
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  )}
+                  {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
 
                 <button
@@ -216,73 +231,87 @@ const Page = () => {
                     setError("");
                     setSuccess("");
                   }}
-                  className="w-full text-sm font-semibold text-[#0052CC] hover:underline"
+                  className="w-full py-2 text-sm font-semibold text-[#0052CC] hover:underline"
                 >
                   Back to Login
                 </button>
               </form>
             ) : (
+              /* Login and Signup Form */
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isSignUp && (
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase text-[#6B778C]">
+                    <label
+                      htmlFor="signup-name"
+                      className="text-xs font-bold uppercase text-[#6B778C]"
+                    >
                       Full name
                     </label>
 
                     <Input
+                      id="signup-name"
                       type="text"
                       name="name"
                       placeholder="John Doe"
+                      autoComplete="name"
                       required
                       value={formData.name}
                       onChange={handleChange}
-                      className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                      className="h-10 w-full border-[#DFE1E6] focus-visible:ring-[#0052CC]"
                     />
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase text-[#6B778C]">
+                  <label
+                    htmlFor="login-email"
+                    className="text-xs font-bold uppercase text-[#6B778C]"
+                  >
                     Email address
                   </label>
 
                   <Input
+                    id="login-email"
                     type="email"
                     name="email"
                     placeholder="name@company.com"
+                    autoComplete="email"
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="h-10 border-[#DFE1E6] focus-visible:ring-[#0052CC]"
+                    className="h-10 w-full border-[#DFE1E6] focus-visible:ring-[#0052CC]"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase text-[#6B778C]">
+                  <label
+                    htmlFor="login-password"
+                    className="text-xs font-bold uppercase text-[#6B778C]"
+                  >
                     Password
                   </label>
 
                   <div className="relative">
                     <Input
+                      id="login-password"
                       type={showPassword ? "text" : "password"}
                       name="password"
                       placeholder={
-                        isSignUp
-                          ? "At least 6 characters"
-                          : "Your password"
+                        isSignUp ? "At least 6 characters" : "Your password"
+                      }
+                      autoComplete={
+                        isSignUp ? "new-password" : "current-password"
                       }
                       required
                       minLength={isSignUp ? 6 : undefined}
                       value={formData.password}
                       onChange={handleChange}
-                      className="h-10 border-[#DFE1E6] pr-11 focus-visible:ring-[#0052CC]"
+                      className="h-10 w-full border-[#DFE1E6] pr-11 focus-visible:ring-[#0052CC]"
                     />
 
                     <button
                       type="button"
-                      onClick={() =>
-                        setShowPassword((prev) => !prev)
-                      }
+                      onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
@@ -298,7 +327,7 @@ const Page = () => {
 
                   {isSignUp && (
                     <p className="text-xs text-[#6B778C]">
-                      Password must be at least 6 characters
+                      Password must be at least 6 characters.
                     </p>
                   )}
                 </div>
@@ -312,7 +341,7 @@ const Page = () => {
                         setError("");
                         setSuccess("");
                       }}
-                      className="text-sm font-semibold text-[#0052CC] hover:underline"
+                      className="py-1 text-sm font-semibold text-[#0052CC] hover:underline"
                     >
                       Forgot Password?
                     </button>
@@ -327,18 +356,17 @@ const Page = () => {
                   {isLoading
                     ? "Processing..."
                     : isSignUp
-                    ? "Sign up"
-                    : "Log in"}
+                      ? "Sign up"
+                      : "Log in"}
 
-                  {!isLoading && (
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  )}
+                  {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
             )}
 
+            {/* Switch Login / Signup */}
             {!showForgotPassword && (
-              <div className="mt-6 text-center text-sm text-[#6B778C]">
+              <div className="mt-5 text-center text-xs leading-relaxed text-[#6B778C] sm:mt-6 sm:text-sm">
                 {isSignUp
                   ? "Already have an account? "
                   : "Don't have an account? "}
@@ -365,12 +393,13 @@ const Page = () => {
           </CardContent>
         </Card>
 
-        <div className="flex justify-center gap-6 text-xs text-[#6B778C]">
+        {/* Footer */}
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-[#6B778C]">
           <span>Privacy Policy</span>
           <span>User Agreement</span>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 
