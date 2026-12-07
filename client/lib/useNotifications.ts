@@ -139,9 +139,8 @@ export const useNotifications = () => {
     }
 
     const baseUrl =
-      process.env.NEXT_PUBLIC_API_URL ||
-      process.env.API_BASE_URL ||
-      "http://localhost:8080";
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    "http://localhost:8080";
     const wsUrl = `${baseUrl.replace(/\/$/, "")}/ws`;
 
     const client = new Client({
