@@ -909,6 +909,42 @@ const ProfilePage = () => {
         </div>
       </div>
 
+      {/* Account Deactivation Section */}
+      <Card className="mt-6 border-red-200">
+        <CardHeader>
+          <CardTitle className="text-base font-bold text-red-700">
+            Account Deactivation
+          </CardTitle>
+          <CardDescription className="text-xs text-[#5E6C84]">
+            Deactivate your account if you no longer want to use this account.
+            You will not be able to log in after deactivation.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <p className="text-xs leading-relaxed text-[#5E6C84]">
+              Your account will be deactivated after password verification.
+              This action will sign you out.
+            </p>
+
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                setDeactivatePassword("");
+                setDeactivateError("");
+                setIsDeactivateModalOpen(true);
+              }}
+            >
+              Deactivate Account
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Avatar Selection Modal */}
       <Dialog open={isAvatarModalOpen} onOpenChange={setIsAvatarModalOpen}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
@@ -1115,6 +1151,87 @@ const ProfilePage = () => {
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Account Deactivation Confirmation Modal */}
+      <Dialog
+        open={isDeactivateModalOpen}
+        onOpenChange={(open) => {
+          setIsDeactivateModalOpen(open);
+          if (!open) {
+            setDeactivatePassword("");
+            setDeactivateError("");
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100%-1rem)] max-w-md rounded-lg p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-red-700">
+              Confirm Account Deactivation
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-[#5E6C84]">
+              This will deactivate your account and sign you out. You will no
+              longer be able to log in with this account. Enter your current
+              password to confirm.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleDeactivateAccount} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#172B4D]">
+                Current Password
+              </label>
+              <Input
+                type="password"
+                value={deactivatePassword}
+                onChange={(e) => {
+                  setDeactivatePassword(e.target.value);
+                  setDeactivateError("");
+                }}
+                placeholder="Enter your current password"
+                autoComplete="current-password"
+                className="h-9 w-full border-[#DFE1E6] text-sm"
+                required
+              />
+            </div>
+
+            {deactivateError && (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700"
+              >
+                {deactivateError}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs sm:w-auto"
+                disabled={deactivating}
+                onClick={() => {
+                  setIsDeactivateModalOpen(false);
+                  setDeactivatePassword("");
+                  setDeactivateError("");
+                }}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="submit"
+                variant="destructive"
+                size="sm"
+                className="w-full text-xs sm:w-auto"
+                disabled={deactivating || !deactivatePassword.trim()}
+              >
+                {deactivating ? "Deactivating..." : "Confirm Deactivation"}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
