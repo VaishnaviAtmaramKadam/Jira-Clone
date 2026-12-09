@@ -17,6 +17,7 @@ export type User = {
   token?: string;
   createdAt?: any;
   pendingEmail?: string;
+  emailNotificationsEnabled?: boolean;
 };
 
 export type Project = {

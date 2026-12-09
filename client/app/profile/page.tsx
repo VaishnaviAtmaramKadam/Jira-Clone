@@ -66,6 +66,7 @@ const ProfilePage = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [group, setGroup] = useState("");
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -106,6 +107,7 @@ const ProfilePage = () => {
       setName(user.name || "");
       setEmail(user.email || "");
       setGroup(user.group || "");
+      setEmailNotificationsEnabled(user.emailNotificationsEnabled !== false);
       setCustomAvatarUrl(user.avatar || "");
     }
   }, [user]);
@@ -158,6 +160,7 @@ const ProfilePage = () => {
         email: email.trim().toLowerCase(),
         group: group.trim(),
         avatar: user.avatar,
+        emailNotificationsEnabled,
       });
 
       updateUser(res.data);
@@ -694,6 +697,19 @@ const ProfilePage = () => {
                   </div>
                 </div>
 
+                <label className="flex items-start gap-3 rounded-md border border-[#DFE1E6] p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={emailNotificationsEnabled}
+                    onChange={(e) => setEmailNotificationsEnabled(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#0052CC]"
+                  />
+                  <span>
+                    <span className="block font-semibold text-[#172B4D]">Email Notifications</span>
+                    <span className="block text-xs text-[#5E6C84]">Receive important issue updates and deadline reminders by email. In-app notifications remain enabled.</span>
+                  </span>
+                </label>
+
                 <div className="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
                   <Button
                     type="submit"
@@ -884,6 +900,8 @@ const ProfilePage = () => {
                     </p>
                   </div>
                 )}
+
+
 
                 <div className="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
                   <Button

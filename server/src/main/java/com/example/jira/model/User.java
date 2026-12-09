@@ -25,6 +25,7 @@ public class User {
     private String role;
     private String group;
     private String avatar;
+    private boolean emailNotificationsEnabled = true;
     private Instant createdAt = Instant.now();
     @JsonIgnore
     private boolean active = true;
@@ -105,6 +106,14 @@ public class User {
 
     public void setAvatar(String avatar) {
         this.avatar = avatar;
+    }
+
+    public boolean isEmailNotificationsEnabled() {
+        return emailNotificationsEnabled;
+    }
+
+    public void setEmailNotificationsEnabled(boolean enabled) {
+        this.emailNotificationsEnabled = enabled;
     }
 
     public Instant getCreatedAt() {

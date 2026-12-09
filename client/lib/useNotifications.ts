@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import axiosInstance from "./Axiosinstance";
@@ -64,10 +64,13 @@ export const useNotifications = () => {
     if (!id) return;
     try {
       // Optimistic update
+      const target = notifications.find((n) => n.id === id);
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
       );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      if (target && !target.isRead) {
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
 
       await axiosInstance.put(`/api/notifications/${id}/read`);
     } catch (err) {
@@ -223,3 +226,4 @@ export const useNotifications = () => {
     },
   };
 };
+

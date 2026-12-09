@@ -1176,7 +1176,8 @@ const IssueModel: React.FC<IssueModelProps> = ({
       (selectedProject.ownerId === user.id ||
         (user.email && selectedProject.ownerId.toLowerCase() === user.email.toLowerCase()));
     const isAdmin = user.role?.toUpperCase() === "ADMIN";
-    if (isProjectManager || isAdmin) return true;
+    const isProjectMember = !!selectedProject?.memberIds?.some((memberId) => typeof memberId === "string" && (memberId.toLowerCase() === user.id.toLowerCase() || (!!user.email && memberId.toLowerCase() === user.email.toLowerCase())));
+    if (isProjectManager || (isAdmin && (!selectedProject || isProjectMember))) return true;
 
     const isAssignee =
       !!localIssue?.assigneeId &&
@@ -1231,7 +1232,8 @@ const IssueModel: React.FC<IssueModelProps> = ({
       (selectedProject.ownerId === user.id ||
         (user.email && selectedProject.ownerId.toLowerCase() === user.email.toLowerCase()));
     const isAdmin = user.role?.toUpperCase() === "ADMIN";
-    if (isProjectManager || isAdmin) return true;
+    const isProjectMember = !!selectedProject?.memberIds?.some((memberId) => typeof memberId === "string" && (memberId.toLowerCase() === user.id.toLowerCase() || (!!user.email && memberId.toLowerCase() === user.email.toLowerCase())));
+    if (isProjectManager || (isAdmin && (!selectedProject || isProjectMember))) return true;
 
     const isAssignee =
       !!localIssue?.assigneeId &&

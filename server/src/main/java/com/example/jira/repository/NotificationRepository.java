@@ -11,6 +11,8 @@ public interface NotificationRepository extends MongoRepository<Notification, Ob
 
     long countByRecipientUserIdAndIsReadFalse(String recipientUserId);
 
+    boolean existsByRecipientUserIdAndTypeAndRelatedIssueIdAndMessageAndCreatedAtAfter(String recipientUserId, String type, String relatedIssueId, String message, java.time.Instant createdAt);
+
     List<Notification> findByRecipientUserIdAndIsReadFalse(String recipientUserId);
 
     void deleteByRecipientUserId(String recipientUserId);

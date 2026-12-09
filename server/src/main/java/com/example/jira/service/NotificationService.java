@@ -82,11 +82,21 @@ public class NotificationService {
             return null;
         }
 
+        String normalizedType = type != null ? type : "GENERAL";
+        String normalizedMessage = message != null ? message : "";
+
+        if (relatedIssueId != null && !relatedIssueId.isBlank()
+                && notificationRepository.existsByRecipientUserIdAndTypeAndRelatedIssueIdAndMessageAndCreatedAtAfter(
+                        normRecipient, normalizedType, relatedIssueId, normalizedMessage, Instant.now().minusSeconds(60))) {
+            logger.debug("Duplicate notification suppressed for recipient: {}, issue: {}, type: {}",
+                    normRecipient, relatedIssueId, normalizedType);
+            return null;
+        }
         Notification notification = new Notification(
                 normRecipient,
                 normActor,
-                type != null ? type : "GENERAL",
-                message != null ? message : "",
+                normalizedType,
+                normalizedMessage,
                 relatedIssueId,
                 projectId
         );
@@ -106,11 +116,11 @@ public class NotificationService {
         }
 
         // Email delivery for assignment and mention
-        if (emailService != null && ("ISSUE_ASSIGNED".equalsIgnoreCase(type) || "USER_MENTIONED".equalsIgnoreCase(type))) {
+        if (emailService != null && ("ISSUE_ASSIGNED".equalsIgnoreCase(type) || "USER_MENTIONED".equalsIgnoreCase(type) || "DEADLINE_REMINDER".equalsIgnoreCase(type))) {
             try {
                 if (userRepository != null) {
                     User recipient = userRepository.findById(new ObjectId(normRecipient)).orElse(null);
-                    if (recipient != null && recipient.getEmail() != null && !recipient.getEmail().isBlank()) {
+                    if (recipient != null && recipient.isEmailNotificationsEnabled() && recipient.getEmail() != null && !recipient.getEmail().isBlank()) {
                         String subject = "Jira Notification - " + type.replace('_', ' ');
                         String body = "<p>" + (message != null ? message : "") + "</p>";
                         emailService.sendEmail(recipient.getEmail(), subject, body);

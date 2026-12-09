@@ -245,6 +245,10 @@ public class UserService {
             user.setGroup(group);
         }
 
+        if (request.getEmailNotificationsEnabled() != null) {
+            user.setEmailNotificationsEnabled(request.getEmailNotificationsEnabled());
+        }
+
         User updatedUser = userRepository.save(user);
         return updatedUser;
     }

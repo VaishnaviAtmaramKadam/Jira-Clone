@@ -6,6 +6,7 @@ public class UpdateProfileRequest {
     private String email;
     private String avatar;
     private String group;
+    private Boolean emailNotificationsEnabled;
 
     public UpdateProfileRequest() {
     }
@@ -39,6 +40,14 @@ public class UpdateProfileRequest {
 
     public void setAvatar(String avatar) {
         this.avatar = avatar;
+    }
+
+    public Boolean getEmailNotificationsEnabled() {
+        return emailNotificationsEnabled;
+    }
+
+    public void setEmailNotificationsEnabled(Boolean enabled) {
+        this.emailNotificationsEnabled = enabled;
     }
 
     public String getGroup() {

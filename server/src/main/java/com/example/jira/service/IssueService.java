@@ -1359,6 +1359,9 @@ public class IssueService {
 
         Issue issue = getIssue(issueId);
         Project project = getProject(issue.getProjectId());
+          if (!isAuthorized(actorId, issue, project)) {
+              throw new SecurityException("Forbidden: no access to this project");
+          }
 
         Attachment found = null;
 

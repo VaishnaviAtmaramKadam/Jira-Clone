@@ -315,4 +315,14 @@ public class Issue {
     public boolean isDueDateExplicitlySet() {
         return dueDateExplicitlySet;
     }
+
+    private LocalDate reminderSentForDueDate;
+
+    public LocalDate getReminderSentForDueDate() {
+        return reminderSentForDueDate;
+    }
+
+    public void setReminderSentForDueDate(LocalDate reminderSentForDueDate) {
+        this.reminderSentForDueDate = reminderSentForDueDate;
+    }
 }

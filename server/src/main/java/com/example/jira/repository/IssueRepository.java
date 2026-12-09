@@ -16,4 +16,6 @@ public interface IssueRepository extends MongoRepository<Issue, ObjectId> {
     List<Issue> findByDependencyIssueIdsContaining(String issueId);
 
     List<Issue> findBySprintId(String sprintId);
+
+    List<Issue> findByDueDate(java.time.LocalDate dueDate);
 }
