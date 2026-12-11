@@ -162,7 +162,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [downloadingAttId, setDownloadingAttId] = useState<string | null>(null);
-  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; name: string } | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; name: string; type: "pdf" | "docx"; text?: string } | null>(null);
   const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1126,14 +1126,43 @@ const IssueModel: React.FC<IssueModelProps> = ({
         `/api/issues/${localIssue.id}/attachments/${att.id}/download`,
         { responseType: "blob" }
       );
-      const blob = new Blob([res.data], {
-        type: att.fileType || res.headers["content-type"] || "application/pdf",
-      });
-      const url = window.URL.createObjectURL(blob);
-      setPreviewAttachment({ url, name: att.originalFilename || "PDF preview" });
+      const fileName = att.originalFilename || "Attachment preview";
+      const isDocx = fileName.toLowerCase().endsWith(".docx");
+
+      if (isDocx) {
+        const browserWindow = window as any;
+        if (!browserWindow.mammoth) {
+          await new Promise<void>((resolve, reject) => {
+            const existingScript = document.querySelector<HTMLScriptElement>(
+              'script[data-mammoth-preview="true"]'
+            );
+            if (existingScript) {
+              existingScript.addEventListener("load", () => resolve(), { once: true });
+              existingScript.addEventListener("error", () => reject(new Error("Could not load DOCX preview library.")), { once: true });
+              return;
+            }
+            const script = document.createElement("script");
+            script.src = "https://unpkg.com/mammoth@1.9.0/mammoth.browser.min.js";
+            script.async = true;
+            script.dataset.mammothPreview = "true";
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("Could not load DOCX preview library."));
+            document.head.appendChild(script);
+          });
+        }
+
+        const result = await browserWindow.mammoth.extractRawText({
+          arrayBuffer: await res.data.arrayBuffer(),
+        });
+        setPreviewAttachment({ url: "", name: fileName, type: "docx", text: result.value || "This document contains no readable text." });
+      } else {
+        const blob = new Blob([res.data], { type: "application/pdf" });
+        const url = window.URL.createObjectURL(blob);
+        setPreviewAttachment({ url, name: fileName, type: "pdf" });
+      }
     } catch (err: any) {
       console.error("Failed to preview attachment", err);
-      setAttachmentError(err.response?.data?.message || "Failed to preview PDF.");
+      setAttachmentError(err.response?.data?.message || err.message || "Failed to preview attachment.");
     } finally {
       setDownloadingAttId(null);
     }
@@ -2161,7 +2190,15 @@ const IssueModel: React.FC<IssueModelProps> = ({
                           <p
                             className="font-medium text-[#172B4D] truncate cursor-pointer hover:underline"
                             title={att.originalFilename}
-                            onClick={() => (att.originalFilename?.toLowerCase().endsWith(".pdf") || att.fileType?.toLowerCase().includes("pdf")) ? handlePreviewAttachment(att) : handleDownloadAttachment(att)}
+                            onClick={() => {
+                              const fileName = (att.originalFilename || "").toLowerCase();
+                              const fileType = (att.fileType || "").toLowerCase();
+                              if (fileName.endsWith(".pdf") || fileType.includes("pdf") || fileName.endsWith(".docx") || fileType.includes("officedocument")) {
+                                handlePreviewAttachment(att);
+                              } else {
+                                handleDownloadAttachment(att);
+                              }
+                            }}
                           >
                             {att.originalFilename}
                           </p>
@@ -2899,15 +2936,20 @@ const IssueModel: React.FC<IssueModelProps> = ({
                 {previewAttachment?.name || "PDF Preview"}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#5E6C84]">
-                PDF attachment preview
+                {previewAttachment?.type === "docx" ? "Word document text preview" : "PDF attachment preview"}
               </DialogDescription>
             </DialogHeader>
-            {previewAttachment && (
+            {previewAttachment?.type === "pdf" && (
               <iframe
                 src={previewAttachment.url}
                 title={previewAttachment.name}
                 className="w-full flex-1 min-h-0 rounded border border-[#DFE1E6]"
               />
+            )}
+            {previewAttachment?.type === "docx" && (
+              <div className="w-full flex-1 min-h-0 overflow-auto rounded border border-[#DFE1E6] bg-white p-5 text-sm leading-6 text-[#172B4D] whitespace-pre-wrap">
+                {previewAttachment.text}
+              </div>
             )}
             <div className="flex justify-end">
               <Button type="button" variant="outline" size="sm" onClick={handleCloseAttachmentPreview}>
