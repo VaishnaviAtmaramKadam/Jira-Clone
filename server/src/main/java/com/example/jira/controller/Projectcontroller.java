@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -139,7 +140,8 @@ public class Projectcontroller {
         boolean isMember = actor != null && project.getMemberIds() != null
                 && project.getMemberIds().stream()
                 .anyMatch(memberId -> matchesProjectIdentity(memberId, actor));
-        if (isMember && "ADMIN".equalsIgnoreCase(actor.getRole())) {
+        if (isMember && ("ADMIN".equalsIgnoreCase(actor.getRole())
+                || matchesProjectIdentity(project.getProjectManagerId(), actor))) {
             return;
         }
 
@@ -225,9 +227,21 @@ public class Projectcontroller {
                 project.getName(),
                 project.getDescription(),
                 owner,
+                project.getProjectManagerId() != null ? project.getProjectManagerId() : project.getOwnerId(),
+                resolveProjectManagerName(project),
                 memberIds,
                 members
         );
+    }
+
+    private String resolveProjectManagerName(Project project) {
+        String managerId = project.getProjectManagerId() != null
+                ? project.getProjectManagerId() : project.getOwnerId();
+        if (managerId == null) return null;
+        User manager = ObjectId.isValid(managerId)
+                ? userRepository.findById(new ObjectId(managerId)).orElse(null)
+                : userRepository.findByEmail(managerId).orElse(null);
+        return manager != null ? manager.getName() : null;
     }
 
     // CREATE PROJECT
@@ -242,6 +256,7 @@ public class Projectcontroller {
         }
         project.setId(null);
         project.setOwnerId(actorId);
+        project.setProjectManagerId(actorId);
 
         if (project.getMemberIds() == null) {
             project.setMemberIds(Collections.emptyList());
@@ -268,6 +283,7 @@ public class Projectcontroller {
                 .filter(project -> matchesProjectIdentity(project.getOwnerId(), actor)
                         || (project.getMemberIds() != null && project.getMemberIds().stream()
                         .anyMatch(memberId -> matchesProjectIdentity(memberId, actor))))
+                .peek(project -> project.setProjectManagerName(resolveProjectManagerName(project)))
                 .toList();
     }
 
@@ -437,6 +453,38 @@ public class Projectcontroller {
         }
         revokeProjectAccessAfterCommit(List.of(removedMemberIdentity), saved.getId());
 
+        return buildProjectResponse(saved);
+    }
+
+    // ASSIGN PROJECT MANAGER
+    @PutMapping("/{id}/manager")
+    @Transactional
+    public ProjectResponse updateProjectManager(
+            @PathVariable String id,
+            @RequestBody Map<String, String> request,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!ObjectId.isValid(id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid project ID");
+        }
+        Project project = projectrepository.findById(new ObjectId(id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
+        requireMembershipManager(project, authHeader);
+
+        String managerId = request != null ? request.get("projectManagerId") : null;
+        if (managerId == null || managerId.isBlank() || !ObjectId.isValid(managerId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid project manager is required");
+        }
+        User manager = userRepository.findById(new ObjectId(managerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project manager not found"));
+        boolean isOwner = matchesProjectIdentity(project.getOwnerId(), manager);
+        boolean isMember = project.getMemberIds() != null && project.getMemberIds().stream()
+                .anyMatch(memberId -> matchesProjectIdentity(memberId, manager));
+        if (!manager.isActive() || (!isOwner && !isMember)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Project manager must be an active project member");
+        }
+
+        project.setProjectManagerId(manager.getId());
+        Project saved = projectrepository.save(project);
         return buildProjectResponse(saved);
     }
 
