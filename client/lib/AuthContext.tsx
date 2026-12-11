@@ -25,6 +25,8 @@ export type Project = {
   name: string;
   key?: string;
   ownerId?: string;
+  projectManagerId?: string;
+  projectManagerName?: string;
   memberIds?: string[];
   description?: string;
 };
