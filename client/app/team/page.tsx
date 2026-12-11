@@ -53,6 +53,12 @@ const Page = () => {
   const [loading, setLoading] = useState(false);
   const [projectLoading, setProjectLoading] = useState(true);
   const [error, setError] = useState("");
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [memberNameInput, setMemberNameInput] = useState("");
+  const [memberEmailInput, setMemberEmailInput] = useState("");
+  const [memberPasswordInput, setMemberPasswordInput] = useState("");
+  const [memberGroupInput, setMemberGroupInput] = useState("Engineering");
+  const [addMemberError, setAddMemberError] = useState("");
 
   const fetchProjectDetails = useCallback(
     async (projectId: string): Promise<Project> => {
@@ -173,115 +179,84 @@ const Page = () => {
     }
   }, [selectedProject?.id, fetchMembers]);
 
-  const handleAddMember = async () => {
+  const handleAddMember = () => {
     if (!selectedProject?.id) {
       alert("Please select a project first.");
       return;
     }
+    setMemberNameInput("");
+    setMemberEmailInput("");
+    setMemberPasswordInput("");
+    setMemberGroupInput("Engineering");
+    setAddMemberError("");
+    setAddMemberOpen(true);
+  };
 
-    const nameInput = prompt("Enter member name:");
+  const handleSubmitMember = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = memberNameInput.trim();
+    const email = memberEmailInput.trim().toLowerCase();
+    const password = memberPasswordInput;
+    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 
-    if (!nameInput?.trim()) {
-      alert("Member name is required.");
+    if (!name) {
+      setAddMemberError("Member name is required.");
       return;
     }
-
-    const emailInput = prompt("Enter member email:");
-
-    if (!emailInput?.trim()) {
-      alert("Email is required.");
-      return;
-    }
-
-    const email = emailInput.trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
     if (!emailRegex.test(email)) {
-      alert("Please enter a valid email address.");
+      setAddMemberError("Please enter a valid email address.");
       return;
     }
-
-    const groupInput = prompt(
-      "Enter group (Engineering / Design / Admin):"
-    );
-
-    const group = groupInput?.trim() || "Engineering";
-
-    const password = prompt(
-      "Enter temporary password (minimum 8 characters, including uppercase, lowercase, number and special character):"
-    );
-
     if (
-      !password ||
       password.length < 8 ||
       !/[A-Z]/.test(password) ||
       !/[a-z]/.test(password) ||
       !/[0-9]/.test(password) ||
       !/[^A-Za-z0-9]/.test(password)
     ) {
-      alert("Password does not meet the security requirements.");
+      setAddMemberError("Password must be at least 8 characters and include uppercase, lowercase, number and special character.");
       return;
     }
 
     try {
       setLoading(true);
       setError("");
+      setAddMemberError("");
 
-      const response = await axiosInstance.post(
-        "/api/users/signup",
-        {
-          name: nameInput.trim(),
-          email,
-          password,
-          role: "USER",
-          group,
-          avatar: `https://i.pravatar.cc/150?u=${encodeURIComponent(email)}`,
-        }
-      );
+      const response = await axiosInstance.post("/api/users/signup", {
+        name,
+        email,
+        password,
+        role: "USER",
+        group: memberGroupInput,
+        avatar: `https://i.pravatar.cc/150?u=${encodeURIComponent(email)}`,
+      });
 
       const newUserId = response.data?.id;
-
       if (!newUserId) {
         throw new Error("User ID was not returned by signup API.");
       }
 
-      const project = await fetchProjectDetails(
-        String(selectedProject.id)
-      );
-
+      const project = await fetchProjectDetails(String(selectedProject.id));
       const existingIds = Array.isArray(project.memberIds)
         ? project.memberIds.map((id: any) =>
-            String(
-              typeof id === "object"
-                ? id.id || id._id
-                : id
-            )
+            String(typeof id === "object" ? id.id || id._id : id)
           )
         : [];
+      const updatedIds = Array.from(new Set([...existingIds, String(newUserId)]));
 
-      const updatedIds = Array.from(
-        new Set([...existingIds, String(newUserId)])
-      );
-
-      await axiosInstance.put(
-        `/api/projects/${selectedProject.id}`,
-        {
-          name: project.name || selectedProject.name,
-          description:
-            project.description ||
-            selectedProject.description ||
-            "",
-          memberIds: updatedIds,
-        }
-      );
+      await axiosInstance.put(`/api/projects/${selectedProject.id}`, {
+        name: project.name || selectedProject.name,
+        description: project.description || selectedProject.description || "",
+        memberIds: updatedIds,
+      });
 
       await fetchMembers();
-
+      setAddMemberOpen(false);
       alert("Member added successfully!");
     } catch (err: any) {
       console.error("Add member error:", err);
-
-      alert(
+      setAddMemberError(
         err?.response?.data?.message ||
           err?.response?.data ||
           err?.message ||
@@ -407,6 +382,52 @@ const Page = () => {
           Add Member
         </Button>
       </header>
+
+      {addMemberOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={handleSubmitMember} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-5 shadow-xl sm:p-6">
+            <div>
+              <h2 className="text-xl font-semibold text-[#172B4D]">Add New Team Member</h2>
+              <p className="mt-1 text-sm text-[#6B778C]">Enter the member details below.</p>
+            </div>
+            {addMemberError && (
+              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{String(addMemberError)}</div>
+            )}
+            <div className="space-y-1.5">
+              <label htmlFor="team-member-name" className="text-sm font-medium text-[#172B4D]">Full Name</label>
+              <input id="team-member-name" value={memberNameInput} onChange={(event) => setMemberNameInput(event.target.value)} placeholder="Enter member name" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="team-member-email" className="text-sm font-medium text-[#172B4D]">Email Address</label>
+              <input id="team-member-email" type="email" value={memberEmailInput} onChange={(event) => setMemberEmailInput(event.target.value)} placeholder="Enter member email" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="team-member-password" className="text-sm font-medium text-[#172B4D]">Temporary Password</label>
+              <input id="team-member-password" type="password" value={memberPasswordInput} onChange={(event) => setMemberPasswordInput(event.target.value)} placeholder="Minimum 8 characters" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
+              <p className="text-xs text-[#6B778C]">Include uppercase, lowercase, number and special character.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-[#172B4D]">Role</label>
+                <div className="flex h-10 items-center rounded-md border border-[#DFE1E6] bg-[#F4F5F7] px-3 text-sm text-[#42526E]">USER</div>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="team-member-group" className="text-sm font-medium text-[#172B4D]">Group</label>
+                <select id="team-member-group" value={memberGroupInput} onChange={(event) => setMemberGroupInput(event.target.value)} className="h-10 w-full rounded-md border border-[#DFE1E6] bg-white px-3 text-sm outline-none focus:border-[#0052CC]">
+                  <option value="Engineering">Engineering</option>
+                  <option value="Design">Design</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Unassigned">Unassigned</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setAddMemberOpen(false)} disabled={loading}>Cancel</Button>
+              <Button type="submit" className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto" disabled={loading}>{loading ? "Adding..." : "Add Member"}</Button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Error */}
       {error && (
