@@ -35,7 +35,7 @@ public class DeadlineReminderService {
     }
 
     // Scan every 15 minutes so issues created or assigned during the day-before window are not missed.
-    @Scheduled(cron = "0 */15 * * * *", zone = "Asia/Kolkata")
+    @Scheduled(cron = "0 * * * * *", zone = "Asia/Kolkata")
     public void sendUpcomingDeadlineReminders() {
         LocalDate tomorrow = LocalDate.now(APP_ZONE).plusDays(1);
         List<Issue> dueIssues = issueRepository.findByDueDate(tomorrow);
