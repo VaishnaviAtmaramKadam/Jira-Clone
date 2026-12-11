@@ -43,6 +43,7 @@ const BacklogPage = () => {
 
   const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
   const [backlogSearch, setBacklogSearch] = useState("");
+  const [selectedSprintFilter, setSelectedSprintFilter] = useState("BACKLOG");
 
   const [copied, setCopied] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -269,10 +270,15 @@ const BacklogPage = () => {
     }
   };
 
-  const backlogIssues = issues.filter((i) => !i.sprintId);
+  const sprintFilteredIssues =
+    selectedSprintFilter === "BACKLOG"
+      ? issues.filter((issue) => !issue.sprintId)
+      : selectedSprintFilter === "ALL"
+        ? issues
+        : issues.filter((issue) => issue.sprintId === selectedSprintFilter);
   const normalizedBacklogSearch = backlogSearch.trim().toLowerCase();
   const filteredBacklogIssues = normalizedBacklogSearch
-    ? backlogIssues.filter((issue) =>
+    ? sprintFilteredIssues.filter((issue) =>
         [
           issue.key,
           issue.title,
@@ -285,7 +291,15 @@ const BacklogPage = () => {
             String(value).toLowerCase().includes(normalizedBacklogSearch)
           )
       )
-    : backlogIssues;
+    : sprintFilteredIssues;
+  const selectedSprintName =
+    sprints.find((sprint) => sprint.id === selectedSprintFilter)?.name;
+  const issueListTitle =
+    selectedSprintFilter === "BACKLOG"
+      ? "Backlog"
+      : selectedSprintFilter === "ALL"
+        ? "All Issues"
+        : selectedSprintName || "Sprint Issues";
 
   if (loading && issues.length === 0) {
     return (
@@ -471,8 +485,26 @@ const BacklogPage = () => {
         {/* Backlog Section */}
         <section className="min-w-0">
           <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <SectionHeader title="Backlog" count={filteredBacklogIssues.length} />
-            <div className="relative w-full sm:max-w-xs">
+            <SectionHeader title={issueListTitle} count={filteredBacklogIssues.length} />
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <label className="flex h-9 items-center gap-2 rounded-md border border-[#DFE1E6] bg-white px-3 text-xs text-[#42526E] focus-within:border-[#4C9AFF] focus-within:ring-2 focus-within:ring-[#4C9AFF]/20">
+                <span className="shrink-0 font-medium">Sprint</span>
+                <select
+                  value={selectedSprintFilter}
+                  onChange={(e) => setSelectedSprintFilter(e.target.value)}
+                  aria-label="Filter issues by sprint"
+                  className="min-w-0 flex-1 cursor-pointer bg-transparent text-sm text-[#172B4D] outline-none sm:max-w-[190px]"
+                >
+                  <option value="BACKLOG">Backlog only</option>
+                  <option value="ALL">All issues</option>
+                  {sprints.map((sprint) => (
+                    <option key={sprint.id} value={sprint.id}>
+                      {sprint.name || "Untitled sprint"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="relative w-full sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B778C]" />
               <input
                 type="search"
@@ -482,6 +514,7 @@ const BacklogPage = () => {
                 aria-label="Search backlog issues"
                 className="h-9 w-full rounded-md border border-[#DFE1E6] bg-white pl-9 pr-3 text-sm text-[#172B4D] outline-none transition-colors placeholder:text-[#8993A4] focus:border-[#4C9AFF] focus:ring-2 focus:ring-[#4C9AFF]/20"
               />
+              </div>
             </div>
           </div>
 
