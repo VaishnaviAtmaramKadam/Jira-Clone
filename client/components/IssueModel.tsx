@@ -178,8 +178,15 @@ const IssueModel: React.FC<IssueModelProps> = ({
     try {
       setLoadingAudits(true);
       setAuditError("");
-      const res = await axiosInstance.get(`/api/issues/${issueId}/timelogs/audit`);
-      setTimeLogAudits(res.data || []);
+      const [timeLogRes, issueRes] = await Promise.all([
+        axiosInstance.get(`/api/issues/${issueId}/timelogs/audit`),
+        axiosInstance.get(`/api/issues/${issueId}/audit`),
+      ]);
+      const combined = [...(timeLogRes.data || []), ...(issueRes.data || [])]
+        .sort((a: any, b: any) =>
+          new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+        );
+      setTimeLogAudits(combined);
     } catch (err: any) {
       console.error("Failed to load time log audit history", err);
       setAuditError(err.response?.data?.message || "Failed to load audit history.");
@@ -2077,6 +2084,18 @@ const IssueModel: React.FC<IssueModelProps> = ({
                                     : "—"}
                                 </span>
                               </div>
+
+                              {actionUpper === "ISSUE_UPDATE" && (
+                                <div className="text-[11px] text-[#42526E] pl-1 space-y-0.5">
+                                  <div className="font-semibold">{audit.fieldName || "Issue field"} changed</div>
+                                  <div>
+                                    <span className="line-through text-gray-400 break-all">
+                                      {audit.previousValue || "(empty)"}
+                                    </span>{" "}
+                                    → <strong className="break-all">{audit.newValue || "(empty)"}</strong>
+                                  </div>
+                                </div>
+                              )}
 
                               {actionUpper === "CREATE" && (
                                 <div className="text-[11px] text-[#42526E] pl-1">
