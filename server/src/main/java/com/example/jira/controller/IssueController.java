@@ -305,7 +305,7 @@ public class IssueController {
             @RequestBody(required = false) EstimateRequest request,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        Issue before = authorizeIssueMutation(actorId, id);
+        Issue before = issueService.getIssueById(id);
         Integer original = request != null ? request.getOriginalEstimateMinutes() : null;
         Integer remaining = request != null ? request.getRemainingEstimateMinutes() : null;
         Issue after = issueService.updateEstimate(id, original, remaining, actorId);
