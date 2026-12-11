@@ -473,6 +473,31 @@ public class UserService {
     }
 
     // =========================
+    // ACCOUNT REACTIVATION
+    // =========================
+    public User reactivateAccount(LoginRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Reactivation request is required");
+        }
+        String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String password = request.getPassword();
+        if (email.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Email and password are required");
+        }
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("Invalid credentials");
+        }
+        if (user.isActive()) {
+            throw new IllegalArgumentException("This account is already active. Please log in.");
+        }
+        user.setActive(true);
+        user.setToken(jwtService.generateToken(user));
+        return userRepository.save(user);
+    }
+
+    // =========================
     // ACCOUNT DEACTIVATION
     // =========================
     public void deactivateAccount(String id, String currentPassword, String token) {
