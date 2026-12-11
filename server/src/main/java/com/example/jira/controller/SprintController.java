@@ -11,6 +11,7 @@ import com.example.jira.repository.Projectrepository;
 import com.example.jira.repository.SprintRepository;
 import com.example.jira.repository.UserRepository;
 import com.example.jira.service.JwtService;
+import com.example.jira.service.NotificationService;
 import com.example.jira.service.WebSocketBroadcastService;
 import com.example.jira.service.WebSocketOutboxService;
 import org.bson.types.ObjectId;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -39,6 +41,7 @@ public class SprintController {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final WebSocketOutboxService outboxService;
+    private final NotificationService notificationService;
 
     public SprintController(
             SprintRepository sprintRepository,
@@ -50,7 +53,7 @@ public class SprintController {
             SprintRepository sprintRepository,
             IssueRepository issueRepository,
             @org.springframework.lang.Nullable WebSocketBroadcastService broadcastService) {
-        this(sprintRepository, issueRepository, null, broadcastService, null, null);
+        this(sprintRepository, issueRepository, null, broadcastService, null, null, null, null);
     }
 
     public SprintController(
@@ -59,7 +62,7 @@ public class SprintController {
             @org.springframework.lang.Nullable Projectrepository projectRepository,
             @org.springframework.lang.Nullable WebSocketBroadcastService broadcastService,
             @org.springframework.lang.Nullable JwtService jwtService) {
-        this(sprintRepository, issueRepository, projectRepository, broadcastService, jwtService, null);
+        this(sprintRepository, issueRepository, projectRepository, broadcastService, jwtService, null, null, null);
     }
 
     public SprintController(
@@ -70,7 +73,19 @@ public class SprintController {
             @org.springframework.lang.Nullable JwtService jwtService,
             @org.springframework.lang.Nullable UserRepository userRepository) {
         this(sprintRepository, issueRepository, projectRepository, broadcastService, jwtService,
-                userRepository, null);
+                userRepository, null, null);
+    }
+
+    public SprintController(
+            SprintRepository sprintRepository,
+            IssueRepository issueRepository,
+            @org.springframework.lang.Nullable Projectrepository projectRepository,
+            @org.springframework.lang.Nullable WebSocketBroadcastService broadcastService,
+            @org.springframework.lang.Nullable JwtService jwtService,
+            @org.springframework.lang.Nullable UserRepository userRepository,
+            @org.springframework.lang.Nullable WebSocketOutboxService outboxService) {
+        this(sprintRepository, issueRepository, projectRepository, broadcastService, jwtService,
+                userRepository, outboxService, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -81,7 +96,8 @@ public class SprintController {
             @org.springframework.lang.Nullable WebSocketBroadcastService broadcastService,
             @org.springframework.lang.Nullable JwtService jwtService,
             @org.springframework.lang.Nullable UserRepository userRepository,
-            @org.springframework.lang.Nullable WebSocketOutboxService outboxService) {
+            @org.springframework.lang.Nullable WebSocketOutboxService outboxService,
+            @org.springframework.lang.Nullable NotificationService notificationService) {
         this.sprintRepository = sprintRepository;
         this.issueRepository = issueRepository;
         this.projectRepository = projectRepository;
@@ -89,6 +105,7 @@ public class SprintController {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.outboxService = outboxService;
+        this.notificationService = notificationService;
     }
 
     // =========================
@@ -222,6 +239,43 @@ public class SprintController {
         return user.getEmail() != null && projectIdentity.equalsIgnoreCase(user.getEmail().trim());
     }
 
+    private void notifySprintParticipants(Sprint sprint, String actorId, String eventType, String message) {
+        if (notificationService == null || sprint == null || sprint.getProjectId() == null) {
+            return;
+        }
+
+        Set<String> recipients = new LinkedHashSet<>();
+        if (projectRepository != null && ObjectId.isValid(sprint.getProjectId())) {
+            Project project = projectRepository.findById(new ObjectId(sprint.getProjectId())).orElse(null);
+            if (project != null) {
+                if (project.getOwnerId() != null) recipients.add(project.getOwnerId());
+                if (project.getProjectManagerId() != null) recipients.add(project.getProjectManagerId());
+                if (project.getMemberIds() != null) {
+                    project.getMemberIds().stream()
+                            .filter(memberId -> memberId != null && !memberId.isBlank())
+                            .forEach(recipients::add);
+                }
+            }
+        }
+
+        List<Issue> sprintIssues = issueRepository.findBySprintId(sprint.getId());
+        if (sprintIssues != null) {
+            for (Issue issue : sprintIssues) {
+                if (issue == null) continue;
+                if (issue.getAssigneeId() != null && !issue.getAssigneeId().isBlank()) {
+                    recipients.add(issue.getAssigneeId());
+                }
+                if (issue.getReporterId() != null && !issue.getReporterId().isBlank()) {
+                    recipients.add(issue.getReporterId());
+                }
+            }
+        }
+
+        for (String recipientId : recipients) {
+            notificationService.notify(recipientId, actorId, eventType, message, null, sprint.getProjectId());
+        }
+    }
+
     // =========================
     // START SPRINT
     // =========================
@@ -235,10 +289,15 @@ public class SprintController {
                 .orElseThrow(() -> new RuntimeException("Sprint not found"));
         authorizeProjectMutation(sprint.getProjectId(), extractActorId(authHeader));
 
+        boolean newlyStarted = !"ACTIVE".equalsIgnoreCase(sprint.getStatus());
         sprint.setStatus("ACTIVE");
         sprint.setStartDate(Instant.now());
 
         Sprint saved = sprintRepository.save(sprint);
+        if (newlyStarted) {
+            notifySprintParticipants(saved, extractActorId(authHeader), "SPRINT_STARTED",
+                    "Sprint '" + saved.getName() + "' has started.");
+        }
         if (broadcastService != null) {
             recordSprintEvent("SPRINT_UPDATED", saved, () -> broadcastService.broadcastSprintUpdated(saved));
         }
@@ -258,10 +317,15 @@ public class SprintController {
                 .orElseThrow(() -> new RuntimeException("Sprint not found"));
         authorizeProjectMutation(sprint.getProjectId(), extractActorId(authHeader));
 
+        boolean newlyCompleted = !"COMPLETED".equalsIgnoreCase(sprint.getStatus());
         sprint.setStatus("COMPLETED");
         sprint.setEndDate(Instant.now());
 
         Sprint saved = sprintRepository.save(sprint);
+        if (newlyCompleted) {
+            notifySprintParticipants(saved, extractActorId(authHeader), "SPRINT_COMPLETED",
+                    "Sprint '" + saved.getName() + "' has been completed.");
+        }
         if (broadcastService != null) {
             recordSprintEvent("SPRINT_UPDATED", saved, () -> broadcastService.broadcastSprintUpdated(saved));
         }
