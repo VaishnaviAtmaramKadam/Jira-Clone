@@ -59,6 +59,14 @@ public class IssueController {
         this(issueService, jwtService, null, null, null);
     }
 
+    public IssueController(
+            IssueService issueService,
+            com.example.jira.service.JwtService jwtService,
+            Projectrepository projectRepository,
+            UserRepository userRepository) {
+        this(issueService, jwtService, projectRepository, userRepository, null);
+    }
+
     @Autowired
     public IssueController(
             IssueService issueService,
