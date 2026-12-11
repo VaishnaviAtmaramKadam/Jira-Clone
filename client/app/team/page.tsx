@@ -54,6 +54,7 @@ const Page = () => {
   const [projectLoading, setProjectLoading] = useState(true);
   const [error, setError] = useState("");
   const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [memberMode, setMemberMode] = useState<"new" | "existing">("new");
   const [memberNameInput, setMemberNameInput] = useState("");
   const [memberEmailInput, setMemberEmailInput] = useState("");
   const [memberPasswordInput, setMemberPasswordInput] = useState("");
@@ -184,6 +185,7 @@ const Page = () => {
       alert("Please select a project first.");
       return;
     }
+    setMemberMode("new");
     setMemberNameInput("");
     setMemberEmailInput("");
     setMemberPasswordInput("");
@@ -204,7 +206,7 @@ const Page = () => {
     const password = memberPasswordInput;
     const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 
-    if (!name) {
+    if (memberMode === "new" && !name) {
       setAddMemberError("Member name is required.");
       return;
     }
@@ -213,11 +215,12 @@ const Page = () => {
       return;
     }
     if (
-      password.length < 8 ||
+      memberMode === "new" &&
+      (password.length < 8 ||
       !/[A-Z]/.test(password) ||
       !/[a-z]/.test(password) ||
       !/[0-9]/.test(password) ||
-      !/[^A-Za-z0-9]/.test(password)
+      !/[^A-Za-z0-9]/.test(password))
     ) {
       setAddMemberError("Password must be at least 8 characters and include uppercase, lowercase, number and special character.");
       return;
@@ -227,6 +230,21 @@ const Page = () => {
       setLoading(true);
       setError("");
       setAddMemberError("");
+
+      if (memberMode === "existing") {
+        await axiosInstance.post(
+          `/api/projects/${projectSelection.id}/members`,
+          {
+            email,
+            group: memberGroupInput,
+            role: "MEMBER",
+          }
+        );
+        await fetchMembers();
+        setAddMemberOpen(false);
+        alert("Existing member added successfully!");
+        return;
+      }
 
       const response = await axiosInstance.post("/api/users/signup", {
         name,
@@ -392,29 +410,37 @@ const Page = () => {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <form onSubmit={handleSubmitMember} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-5 shadow-xl sm:p-6">
             <div>
-              <h2 className="text-xl font-semibold text-[#172B4D]">Add New Team Member</h2>
-              <p className="mt-1 text-sm text-[#6B778C]">Enter the member details below.</p>
+              <h2 className="text-xl font-semibold text-[#172B4D]">Add Team Member</h2>
+              <p className="mt-1 text-sm text-[#6B778C]">Choose whether to create a new account or add an existing user.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-md bg-[#F4F5F7] p-1">
+              <button type="button" onClick={() => { setMemberMode("new"); setAddMemberError(""); }} className={`rounded-md px-3 py-2 text-sm font-medium ${memberMode === "new" ? "bg-white text-[#0052CC] shadow-sm" : "text-[#5E6C84]"}`}>New User</button>
+              <button type="button" onClick={() => { setMemberMode("existing"); setAddMemberError(""); }} className={`rounded-md px-3 py-2 text-sm font-medium ${memberMode === "existing" ? "bg-white text-[#0052CC] shadow-sm" : "text-[#5E6C84]"}`}>Existing User</button>
             </div>
             {addMemberError && (
               <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{String(addMemberError)}</div>
             )}
-            <div className="space-y-1.5">
-              <label htmlFor="team-member-name" className="text-sm font-medium text-[#172B4D]">Full Name</label>
-              <input id="team-member-name" value={memberNameInput} onChange={(event) => setMemberNameInput(event.target.value)} placeholder="Enter member name" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
-            </div>
+            {memberMode === "new" && (
+              <div className="space-y-1.5">
+                <label htmlFor="team-member-name" className="text-sm font-medium text-[#172B4D]">Full Name</label>
+                <input id="team-member-name" value={memberNameInput} onChange={(event) => setMemberNameInput(event.target.value)} placeholder="Enter member name" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
+              </div>
+            )}
             <div className="space-y-1.5">
               <label htmlFor="team-member-email" className="text-sm font-medium text-[#172B4D]">Email Address</label>
               <input id="team-member-email" type="email" value={memberEmailInput} onChange={(event) => setMemberEmailInput(event.target.value)} placeholder="Enter member email" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="team-member-password" className="text-sm font-medium text-[#172B4D]">Temporary Password</label>
-              <input id="team-member-password" type="password" value={memberPasswordInput} onChange={(event) => setMemberPasswordInput(event.target.value)} placeholder="Minimum 8 characters" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
-              <p className="text-xs text-[#6B778C]">Include uppercase, lowercase, number and special character.</p>
-            </div>
+            {memberMode === "new" && (
+              <div className="space-y-1.5">
+                <label htmlFor="team-member-password" className="text-sm font-medium text-[#172B4D]">Temporary Password</label>
+                <input id="team-member-password" type="password" value={memberPasswordInput} onChange={(event) => setMemberPasswordInput(event.target.value)} placeholder="Minimum 8 characters" className="h-10 w-full rounded-md border border-[#DFE1E6] px-3 text-sm outline-none focus:border-[#0052CC]" required />
+                <p className="text-xs text-[#6B778C]">Include uppercase, lowercase, number and special character.</p>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-[#172B4D]">Role</label>
-                <div className="flex h-10 items-center rounded-md border border-[#DFE1E6] bg-[#F4F5F7] px-3 text-sm text-[#42526E]">USER</div>
+                <div className="flex h-10 items-center rounded-md border border-[#DFE1E6] bg-[#F4F5F7] px-3 text-sm text-[#42526E]">{memberMode === "existing" ? "Existing account role is kept" : "USER"}</div>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="team-member-group" className="text-sm font-medium text-[#172B4D]">Group</label>
@@ -426,9 +452,10 @@ const Page = () => {
                 </select>
               </div>
             </div>
+            {memberMode === "existing" && <p className="text-xs text-[#6B778C]">The existing user's account details and role will not be changed.</p>}
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setAddMemberOpen(false)} disabled={loading}>Cancel</Button>
-              <Button type="submit" className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto" disabled={loading}>{loading ? "Adding..." : "Add Member"}</Button>
+              <Button type="submit" className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto" disabled={loading}>{loading ? "Adding..." : memberMode === "existing" ? "Add Existing User" : "Create & Add Member"}</Button>
             </div>
           </form>
         </div>
