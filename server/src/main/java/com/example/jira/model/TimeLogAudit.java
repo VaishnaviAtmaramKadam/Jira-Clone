@@ -30,7 +30,24 @@ public class TimeLogAudit {
     private String newRemainingEstimateMode;
     private Integer newCustomRemainingEstimateMinutes;
 
+    // Generic issue-field change audit details
+    private String fieldName;
+    private String previousValue;
+    private String newValue;
+
     public TimeLogAudit() {}
+
+    public TimeLogAudit(String issueId, String userId, String userName,
+                        String fieldName, String previousValue, String newValue) {
+        this.issueId = issueId;
+        this.action = "ISSUE_UPDATE";
+        this.userId = userId;
+        this.userName = userName;
+        this.fieldName = fieldName;
+        this.previousValue = previousValue;
+        this.newValue = newValue;
+        this.timestamp = Instant.now();
+    }
 
     public TimeLogAudit(String timeLogId, String issueId, String action, String userId, String userName,
                         Integer previousTimeSpentMinutes, String previousDescription, String previousWorkDate,
@@ -74,4 +91,7 @@ public class TimeLogAudit {
     public Integer getPreviousCustomRemainingEstimateMinutes() { return previousCustomRemainingEstimateMinutes; }
     public String getNewRemainingEstimateMode() { return newRemainingEstimateMode; }
     public Integer getNewCustomRemainingEstimateMinutes() { return newCustomRemainingEstimateMinutes; }
+    public String getFieldName() { return fieldName; }
+    public String getPreviousValue() { return previousValue; }
+    public String getNewValue() { return newValue; }
 }
