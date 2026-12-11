@@ -46,7 +46,7 @@ public class SprintController {
     public SprintController(
             SprintRepository sprintRepository,
             IssueRepository issueRepository) {
-        this(sprintRepository, issueRepository, null, null, null, null);
+        this(sprintRepository, issueRepository, null, null, null, null, null, null);
     }
 
     public SprintController(
