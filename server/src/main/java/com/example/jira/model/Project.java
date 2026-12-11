@@ -17,6 +17,9 @@ public class Project {
     private String name;
     private String key;
     private String ownerId;
+    private String projectManagerId;
+    @org.springframework.data.annotation.Transient
+    private String projectManagerName;
     private List<String> memberIds = new ArrayList<>();
     private String description;
     private Instant createdAt = Instant.now();
@@ -56,6 +59,14 @@ public class Project {
     public void setOwnerId(String ownerId) {
         this.ownerId = ownerId;
     }
+
+    public String getProjectManagerId() { return projectManagerId; }
+
+    public void setProjectManagerId(String projectManagerId) { this.projectManagerId = projectManagerId; }
+
+    public String getProjectManagerName() { return projectManagerName; }
+
+    public void setProjectManagerName(String projectManagerName) { this.projectManagerName = projectManagerName; }
 
     public List<String> getMemberIds() {
         return memberIds;
