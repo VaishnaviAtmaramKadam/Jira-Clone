@@ -8,6 +8,7 @@ import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,9 @@ public class NotificationService {
     private final EmailService emailService;
     private final WebSocketBroadcastService broadcastService;
     private final WebSocketOutboxService outboxService;
+
+    @Value("${app.frontend-url:https://jira-clone-rho-amber.vercel.app}")
+    private String frontendUrl;
 
     // Primary constructor used by Spring
     @Autowired
@@ -122,7 +126,14 @@ public class NotificationService {
                     User recipient = userRepository.findById(new ObjectId(normRecipient)).orElse(null);
                     if (recipient != null && recipient.isEmailNotificationsEnabled() && recipient.getEmail() != null && !recipient.getEmail().isBlank()) {
                         String subject = "Jira Notification - " + type.replace('_', ' ');
-                        String body = "<p>" + (message != null ? message : "") + "</p>";
+                        String body = "<p>" + escapeHtml(message != null ? message : "") + "</p>";
+                        if (relatedIssueId != null && !relatedIssueId.isBlank()) {
+                            String appUrl = frontendUrl.replaceAll("/+$", "");
+                            String issueUrl = appUrl + "/?selectedIssue=" + relatedIssueId;
+                            body += "<p style=\"margin-top:24px;\"><a href=\"" + issueUrl + "\" " +
+                                    "style=\"display:inline-block;padding:11px 20px;background:#0052CC;color:#ffffff;" +
+                                    "text-decoration:none;border-radius:6px;font-weight:600;\">View in App</a></p>";
+                        }
                         emailService.sendEmail(recipient.getEmail(), subject, body);
                     }
                 }
@@ -132,6 +143,11 @@ public class NotificationService {
         }
 
         return saved;
+    }
+
+    private String escapeHtml(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("\u0027", "&#39;");
     }
 
     private void sendAfterCommit(String recipientUserId, Notification notification) {
