@@ -134,6 +134,24 @@ public class IssueController {
         return issue;
     }
 
+    private Issue snapshotIssue(Issue source) {
+        Issue snapshot = new Issue();
+        snapshot.setTitle(source.getTitle());
+        snapshot.setDescription(source.getDescription());
+        snapshot.setType(source.getType());
+        snapshot.setStatus(source.getStatus());
+        snapshot.setPriority(source.getPriority());
+        snapshot.setAssigneeId(source.getAssigneeId());
+        snapshot.setReporterId(source.getReporterId());
+        snapshot.setDueDate(source.getDueDate());
+        snapshot.setSprintId(source.getSprintId());
+        snapshot.setDependencyIssueIds(source.getDependencyIssueIds());
+        snapshot.setOriginalEstimateMinutes(source.getOriginalEstimateMinutes());
+        snapshot.setRemainingEstimateMinutes(source.getRemainingEstimateMinutes());
+        snapshot.setOrder(source.getOrder());
+        return snapshot;
+    }
+
     // =========================
     // EXCEPTION HANDLER
     // =========================
@@ -186,7 +204,7 @@ public class IssueController {
             @RequestBody Issue updated,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        Issue before = authorizeIssueMutation(actorId, id);
+        Issue before = snapshotIssue(authorizeIssueMutation(actorId, id));
         Issue after = issueService.updateIssue(id, updated, actorId);
         if (issueChangeAuditService != null) issueChangeAuditService.recordChanges(before, after, actorId);
         return after;
@@ -316,7 +334,7 @@ public class IssueController {
             @RequestBody(required = false) EstimateRequest request,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        Issue before = issueService.getIssueById(id);
+        Issue before = snapshotIssue(issueService.getIssueById(id));
         Integer original = request != null ? request.getOriginalEstimateMinutes() : null;
         Integer remaining = request != null ? request.getRemainingEstimateMinutes() : null;
         Issue after = issueService.updateEstimate(id, original, remaining, actorId);
