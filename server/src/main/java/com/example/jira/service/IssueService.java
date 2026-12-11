@@ -709,46 +709,21 @@ public class IssueService {
         String actorEmail = actor != null && actor.getEmail() != null
                 ? actor.getEmail().trim() : "";
 
-        boolean isAdmin = actor != null && "ADMIN".equalsIgnoreCase(actor.getRole());
-        boolean isOwner = false;
-        boolean isProjectMemberOrOwner = false;
-
-        if (project != null) {
-            isOwner = project.getOwnerId() != null
-                    && (project.getOwnerId().equalsIgnoreCase(actorId)
-                    || (!actorEmail.isEmpty()
-                    && project.getOwnerId().equalsIgnoreCase(actorEmail)));
-
-            boolean isMember = project.getMemberIds() != null
-                    && project.getMemberIds().stream()
-                    .anyMatch(memberId -> memberId != null
-                    && (memberId.equalsIgnoreCase(actorId)
-                    || (!actorEmail.isEmpty()
-                    && memberId.equalsIgnoreCase(actorEmail))));
-
-            isProjectMemberOrOwner = isOwner || isMember;
-        }
-
-        if ((isAdmin && (project == null || isProjectMemberOrOwner)) || isOwner) {
-            return true;
-        }
+        boolean isProjectManager = project != null
+                && project.getProjectManagerId() != null
+                && (project.getProjectManagerId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty()
+                && project.getProjectManagerId().equalsIgnoreCase(actorEmail)));
 
         boolean isAssignee = issue.getAssigneeId() != null
                 && (issue.getAssigneeId().equalsIgnoreCase(actorId)
                 || (!actorEmail.isEmpty()
                 && issue.getAssigneeId().equalsIgnoreCase(actorEmail)));
 
-        if (log != null && log.getUserId() != null) {
-            boolean isLogAuthor = log.getUserId().equalsIgnoreCase(actorId)
-                    || (!actorEmail.isEmpty()
-                    && log.getUserId().equalsIgnoreCase(actorEmail));
-
-            if (isAssignee && isLogAuthor) return true;
-        } else if (isAssignee) {
-            return true;
-        }
-
-        return false;
+        // Work logs can be edited/deleted only by the issue assignee or
+        // the explicitly assigned project manager. The assignee may manage
+        // every work log on the issue, not only logs they originally created.
+        return isAssignee || isProjectManager;
     }
 
     // TIME TRACKING & WORKLOGS
