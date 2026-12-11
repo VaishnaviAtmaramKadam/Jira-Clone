@@ -205,6 +205,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [projectMembers, setProjectMembers] = useState<any[]>([]);
   const [isUpdatingAssignee, setIsUpdatingAssignee] = useState(false);
   const [availableSprints, setAvailableSprints] = useState<any[]>([]);
+  const [issueProjectManagerId, setIssueProjectManagerId] = useState<string | null>(null);
 
   // Sharing & Feedback
   const [shareCopied, setShareCopied] = useState(false);
@@ -367,6 +368,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         if (currentProjId) {
           try {
             const projRes = await axiosInstance.get(`/api/projects/${currentProjId}`);
+            setIssueProjectManagerId(projRes.data?.projectManagerId || null);
             const membersList: any[] = [];
             if (projRes.data?.owner) {
               membersList.push(projRes.data.owner);
@@ -1339,28 +1341,26 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const original = localIssue?.originalEstimateMinutes || 0;
   const totalTracked = Math.max(timeSpent + remaining, original);
   const spentPercent = totalTracked > 0 ? Math.min(100, Math.round((timeSpent / totalTracked) * 100)) : 0;
-  const canManageWorkLog = (log: any) => {
-    if (!user) return false;
+  const canManageWorkLog = (_log: any) => {
+    if (!user || !localIssue) return false;
+
+    // Keep the UI permission check aligned with the backend:
+    // only the issue assignee or the explicitly assigned project manager
+    // can edit/delete any work log on this issue.
+    const managerId =
+      issueProjectManagerId || selectedProject?.projectManagerId || null;
     const isProjectManager =
-      !!selectedProject?.ownerId &&
-      (selectedProject.ownerId === user.id ||
-        (user.email && selectedProject.ownerId.toLowerCase() === user.email.toLowerCase()));
-    const isAdmin = user.role?.toUpperCase() === "ADMIN";
-    const isProjectMember = !!selectedProject?.memberIds?.some((memberId) => typeof memberId === "string" && (memberId.toLowerCase() === user.id.toLowerCase() || (!!user.email && memberId.toLowerCase() === user.email.toLowerCase())));
-    if (isProjectManager || (isAdmin && (!selectedProject || isProjectMember))) return true;
+      !!managerId &&
+      (managerId.toLowerCase() === user.id.toLowerCase() ||
+        (!!user.email && managerId.toLowerCase() === user.email.toLowerCase()));
 
+    const assigneeId = localIssue.assigneeId;
     const isAssignee =
-      !!localIssue?.assigneeId &&
-      (localIssue.assigneeId === user.id ||
-        (user.email && localIssue.assigneeId.toLowerCase() === user.email.toLowerCase()));
-    if (!isAssignee) return false;
+      !!assigneeId &&
+      (assigneeId.toLowerCase() === user.id.toLowerCase() ||
+        (!!user.email && assigneeId.toLowerCase() === user.email.toLowerCase()));
 
-    // Assignee can only edit/delete their own worklog
-    if (!log || !log.userId) return true;
-    return (
-      log.userId === user.id ||
-      (user.email && log.userId.toLowerCase() === user.email.toLowerCase())
-    );
+    return isProjectManager || isAssignee;
   };
 
   // Helper check: Is this task blocked by an incomplete dependency?
