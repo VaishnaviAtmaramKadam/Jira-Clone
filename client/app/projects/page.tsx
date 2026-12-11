@@ -13,7 +13,7 @@ import {
 import type { Project } from "@/lib/AuthContext";
 import { useAuth } from "@/lib/AuthContext";
 import axiosInstance from "@/lib/Axiosinstance";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -25,12 +25,31 @@ const Page = () => {
   const [project, setProject] = useState<Project[]>([]);
   const [issuesbyproject, setissuesbyproject] = useState<any>({});
   const [loading, setloading] = useState(false);
+  const [projectDetails, setProjectDetails] = useState<Record<string, any>>({});
+  const [managerSelections, setManagerSelections] = useState<Record<string, string>>({});
+  const [managerSaving, setManagerSaving] = useState<string | null>(null);
 
   const fetchproject = async () => {
     try {
       setloading(true);
       const res = await axiosInstance.get("/api/projects");
-      setProject(Array.isArray(res.data) ? res.data : []);
+      const projects = Array.isArray(res.data) ? res.data : [];
+      setProject(projects);
+      const details = await Promise.all(projects.map(async (item: any) => {
+        try {
+          const detail = await axiosInstance.get("/api/projects/" + item.id);
+          return [item.id, detail.data] as const;
+        } catch (error) {
+          console.error("Project detail load error:", error);
+          return [item.id, null] as const;
+        }
+      }));
+      const detailMap = Object.fromEntries(details.filter(([, value]) => value));
+      setProjectDetails(detailMap);
+      setManagerSelections(Object.fromEntries(projects.map((item: any) => [
+        item.id,
+        detailMap[item.id]?.projectManagerId || item.projectManagerId || item.ownerId || ""
+      ])));
     } catch (error) {
       console.error(error);
     } finally {
@@ -63,6 +82,25 @@ const Page = () => {
       fetchissuesforproject(project.id);
     });
   }, [project]);
+
+  const saveProjectManager = async (projectId: string) => {
+    const projectManagerId = managerSelections[projectId];
+    if (!projectManagerId) return;
+    try {
+      setManagerSaving(projectId);
+      await axiosInstance.put("/api/projects/" + projectId + "/manager", { projectManagerId });
+      const detail = await axiosInstance.get("/api/projects/" + projectId);
+      setProjectDetails((prev) => ({ ...prev, [projectId]: detail.data }));
+      setProject((prev) => prev.map((item: any) => item.id === projectId
+        ? { ...item, projectManagerId: detail.data.projectManagerId, projectManagerName: detail.data.projectManagerName }
+        : item));
+      alert("Project Manager updated successfully!");
+    } catch (error: any) {
+      alert(error?.response?.data?.message || "Unable to update Project Manager.");
+    } finally {
+      setManagerSaving(null);
+    }
+  };
 
   const redirectproject = () => {
     router.push("/create-project");
@@ -104,6 +142,15 @@ const Page = () => {
           {project.map((project: any) => {
             const projectIssues = issuesbyproject[project.id] || [];
             const memberCount = project.memberIds?.length || 0;
+            const details = projectDetails[project.id];
+            const managerId = details?.projectManagerId || project.projectManagerId || project.ownerId || "";
+            const managerName = details?.projectManagerName || project.projectManagerName || details?.owner?.name || "Project Owner";
+            const managerOptions = [
+              ...(details?.owner ? [details.owner] : []),
+              ...(Array.isArray(details?.members) ? details.members : []),
+            ].filter((member: any, index: number, all: any[]) =>
+              member?.id && all.findIndex((candidate: any) => candidate.id === member.id) === index
+            );
 
             return (
               <Card
@@ -136,6 +183,36 @@ const Page = () => {
                     <p className="min-h-[40px] break-words text-sm text-[#5E6C84]">
                       {project.description || "No description"}
                     </p>
+
+                    <div className="flex items-center gap-2 rounded-md bg-[#F4F5F7] px-3 py-2 text-sm text-[#42526E]">
+                      <UserCog className="h-4 w-4 shrink-0" />
+                      <span className="font-medium">Project Manager:</span>
+                      <span className="truncate">{managerName}</span>
+                    </div>
+
+                    <div className="space-y-2 rounded-md border border-[#DFE1E6] p-3">
+                      <label htmlFor={"manager-" + project.id} className="text-xs font-medium text-[#42526E]">Change Project Manager</label>
+                      <select
+                        id={"manager-" + project.id}
+                        value={managerSelections[project.id] || managerId}
+                        onChange={(event) => setManagerSelections((prev) => ({ ...prev, [project.id]: event.target.value }))}
+                        className="h-9 w-full rounded-md border border-[#DFE1E6] bg-white px-2 text-sm"
+                      >
+                        {managerOptions.map((member: any) => (
+                          <option key={member.id} value={member.id}>{member.name} ({member.email})</option>
+                        ))}
+                      </select>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        disabled={!managerSelections[project.id] || managerSelections[project.id] === managerId || managerSaving === project.id}
+                        onClick={() => saveProjectManager(project.id)}
+                      >
+                        {managerSaving === project.id ? "Saving..." : "Save Project Manager"}
+                      </Button>
+                    </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#5E6C84] sm:text-sm">
                       <div className="flex items-center gap-2">
