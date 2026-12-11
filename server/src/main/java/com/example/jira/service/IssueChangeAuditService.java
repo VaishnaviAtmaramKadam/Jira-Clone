@@ -1,6 +1,7 @@
 package com.example.jira.service;
 
 import java.util.Objects;
+import java.util.List;
 
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,12 @@ public class IssueChangeAuditService {
     public IssueChangeAuditService(TimeLogAuditRepository auditRepository, UserRepository userRepository) {
         this.auditRepository = auditRepository;
         this.userRepository = userRepository;
+    }
+
+    public List<TimeLogAudit> getAudits(String issueId) {
+        return auditRepository.findByIssueIdOrderByTimestampDesc(issueId).stream()
+                .filter(audit -> "ISSUE_UPDATE".equalsIgnoreCase(audit.getAction()))
+                .toList();
     }
 
     public void recordChanges(Issue before, Issue after, String actorId) {
