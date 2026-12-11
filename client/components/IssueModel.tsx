@@ -494,6 +494,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
       });
 
       setLocalIssue(res.data);
+      fetchTimeLogAudits(localIssue.id);
       onUpdate?.();
     } catch (err: any) {
       console.error("Failed to update status", err);
@@ -520,6 +521,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         priority: newPriority,
       });
       setLocalIssue(res.data);
+      fetchTimeLogAudits(localIssue.id);
       onUpdate?.();
     } catch (err: any) {
       setActionError(err.response?.data?.message || "Failed to update priority.");
@@ -571,6 +573,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         }
       }
 
+      fetchTimeLogAudits(localIssue.id);
       setSuccessBanner(
         newAssigneeId
           ? "Assignee updated and real-time notification sent"
@@ -642,6 +645,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
       });
 
       setLocalIssue(res.data);
+      fetchTimeLogAudits(localIssue.id);
       setIsEditingTitleAndDesc(false);
       setSuccessBanner("Issue details updated successfully");
       setTimeout(() => setSuccessBanner(""), 4000);
@@ -774,6 +778,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         `/api/issues/${localIssue.id}/dependencies`
       );
       setDependencies(depsRes.data || []);
+      fetchTimeLogAudits(localIssue.id);
 
       // Update candidates
       setAvailableCandidates((prev) =>
@@ -814,6 +819,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
         `/api/issues/${localIssue.id}/dependencies`
       );
       setDependencies(depsRes.data || []);
+      fetchTimeLogAudits(localIssue.id);
       onUpdate?.();
     } catch (err: any) {
       setActionError(
@@ -1062,6 +1068,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
       );
 
       setLocalIssue(res.data);
+      fetchTimeLogAudits(localIssue.id);
       setShowEstimateModal(false);
       setSuccessBanner("Estimate updated successfully");
       setTimeout(() => setSuccessBanner(""), 4000);
