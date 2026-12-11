@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   MoreHorizontal,
   Plus,
+  Search,
   Share2,
   Users,
 } from "lucide-react";
@@ -41,6 +42,7 @@ const BacklogPage = () => {
   const revokedProjectIdRef = useRef<string | null>(null);
 
   const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+  const [backlogSearch, setBacklogSearch] = useState("");
 
   const [copied, setCopied] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -268,6 +270,22 @@ const BacklogPage = () => {
   };
 
   const backlogIssues = issues.filter((i) => !i.sprintId);
+  const normalizedBacklogSearch = backlogSearch.trim().toLowerCase();
+  const filteredBacklogIssues = normalizedBacklogSearch
+    ? backlogIssues.filter((issue) =>
+        [
+          issue.key,
+          issue.title,
+          issue.priority,
+          issue.assignee?.name,
+          issue.reporter?.name,
+        ]
+          .filter(Boolean)
+          .some((value) =>
+            String(value).toLowerCase().includes(normalizedBacklogSearch)
+          )
+      )
+    : backlogIssues;
 
   if (loading && issues.length === 0) {
     return (
@@ -452,16 +470,35 @@ const BacklogPage = () => {
 
         {/* Backlog Section */}
         <section className="min-w-0">
-          <SectionHeader title="Backlog" count={backlogIssues.length} />
+          <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <SectionHeader title="Backlog" count={filteredBacklogIssues.length} />
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B778C]" />
+              <input
+                type="search"
+                value={backlogSearch}
+                onChange={(e) => setBacklogSearch(e.target.value)}
+                placeholder="Search backlog issues..."
+                aria-label="Search backlog issues"
+                className="h-9 w-full rounded-md border border-[#DFE1E6] bg-white pl-9 pr-3 text-sm text-[#172B4D] outline-none transition-colors placeholder:text-[#8993A4] focus:border-[#4C9AFF] focus:ring-2 focus:ring-[#4C9AFF]/20"
+              />
+            </div>
+          </div>
 
           <div className="divide-y rounded-b-md border border-t-0 bg-white">
-            {backlogIssues.map((issue) => (
+            {filteredBacklogIssues.map((issue) => (
               <BacklogItem
                 key={issue.id}
                 issue={issue}
                 onClick={() => setSelectedIssue(issue)}
               />
             ))}
+
+            {normalizedBacklogSearch && filteredBacklogIssues.length === 0 && (
+              <p className="p-4 text-center text-sm text-[#6B778C]">
+                No backlog issues match “{backlogSearch}”.
+              </p>
+            )}
 
             {isCreating ? (
               <form
