@@ -74,7 +74,7 @@ public class IssueChangeAuditService {
         Instant duplicateWindowStart = Instant.now().minus(Duration.ofSeconds(3));
         boolean duplicate = auditRepository.findByIssueIdOrderByTimestampDesc(issue.getId()).stream()
                 .filter(existing -> "ISSUE_UPDATE".equalsIgnoreCase(existing.getAction()))
-                .anyMatch(existing -> actorIdEquals(existing.getUserId(), actorId)
+                .anyMatch(existing -> Objects.equals(existing.getUserId(), actorId)
                         && Objects.equals(existing.getFieldName(), field)
                         && Objects.equals(existing.getPreviousValue(), previous)
                         && Objects.equals(existing.getNewValue(), next)
