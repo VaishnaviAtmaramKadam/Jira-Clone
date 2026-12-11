@@ -49,13 +49,14 @@ public class IssueController {
     private final com.example.jira.service.JwtService jwtService;
     private final Projectrepository projectRepository;
     private final UserRepository userRepository;
+    private final com.example.jira.service.IssueChangeAuditService issueChangeAuditService;
 
     public IssueController(IssueService issueService) {
-        this(issueService, null, null, null);
+        this(issueService, null, null, null, null);
     }
 
     public IssueController(IssueService issueService, com.example.jira.service.JwtService jwtService) {
-        this(issueService, jwtService, null, null);
+        this(issueService, jwtService, null, null, null);
     }
 
     @Autowired
@@ -63,11 +64,13 @@ public class IssueController {
             IssueService issueService,
             com.example.jira.service.JwtService jwtService,
             Projectrepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            com.example.jira.service.IssueChangeAuditService issueChangeAuditService) {
         this.issueService = issueService;
         this.jwtService = jwtService;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.issueChangeAuditService = issueChangeAuditService;
     }
 
     private String requireActorId(String authHeader) {
@@ -175,8 +178,10 @@ public class IssueController {
             @RequestBody Issue updated,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        authorizeIssueMutation(actorId, id);
-        return issueService.updateIssue(id, updated, actorId);
+        Issue before = authorizeIssueMutation(actorId, id);
+        Issue after = issueService.updateIssue(id, updated, actorId);
+        if (issueChangeAuditService != null) issueChangeAuditService.recordChanges(before, after, actorId);
+        return after;
     }
 
     // =========================
@@ -223,8 +228,10 @@ public class IssueController {
             @RequestBody(required = false) List<String> dependencyIds,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        authorizeIssueMutation(actorId, id);
-        return issueService.updateDependencies(id, dependencyIds != null ? dependencyIds : Collections.emptyList());
+        Issue before = authorizeIssueMutation(actorId, id);
+        Issue after = issueService.updateDependencies(id, dependencyIds != null ? dependencyIds : Collections.emptyList());
+        if (issueChangeAuditService != null) issueChangeAuditService.recordChanges(before, after, actorId);
+        return after;
     }
 
     @GetMapping("/{id}/dependents")
@@ -290,9 +297,12 @@ public class IssueController {
             @RequestBody(required = false) EstimateRequest request,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
+        Issue before = authorizeIssueMutation(actorId, id);
         Integer original = request != null ? request.getOriginalEstimateMinutes() : null;
         Integer remaining = request != null ? request.getRemainingEstimateMinutes() : null;
-        return issueService.updateEstimate(id, original, remaining, actorId);
+        Issue after = issueService.updateEstimate(id, original, remaining, actorId);
+        if (issueChangeAuditService != null) issueChangeAuditService.recordChanges(before, after, actorId);
+        return after;
     }
 
     // =========================
