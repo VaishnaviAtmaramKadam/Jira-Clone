@@ -10,6 +10,7 @@ import com.example.jira.repository.Projectrepository;
 import com.example.jira.repository.SprintRepository;
 import com.example.jira.repository.UserRepository;
 import com.example.jira.service.JwtService;
+import com.example.jira.service.NotificationService;
 import com.example.jira.service.WebSocketBroadcastService;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
@@ -332,6 +333,72 @@ class SprintControllerTest {
                 () -> sprintController.getSprintTimeTracking(sprintId.toHexString(), "Bearer valid"));
 
         assertEquals(500, exception.getStatusCode().value());
+    }
+
+
+    @Test
+    void startSprint_NotifiesProjectParticipantsAndIssueAssignees() {
+        NotificationService notifications = mock(NotificationService.class);
+        SprintController controller = new SprintController(
+                sprintRepository, issueRepository, projectRepository, broadcastService,
+                jwtService, userRepository, null, notifications);
+
+        ObjectId sprintId = new ObjectId();
+        ObjectId ownerId = new ObjectId();
+        ObjectId assigneeId = new ObjectId();
+        project.setOwnerId(ownerId.toHexString());
+        project.setProjectManagerId(memberId.toHexString());
+
+        Sprint sprint = new Sprint();
+        sprint.setId(sprintId);
+        sprint.setProjectId(projectId.toHexString());
+        sprint.setName("Release Sprint");
+
+        Issue issue = new Issue();
+        issue.setId(new ObjectId());
+        issue.setAssigneeId(assigneeId.toHexString());
+
+        when(sprintRepository.findById(sprintId)).thenReturn(Optional.of(sprint));
+        when(sprintRepository.save(any(Sprint.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(issueRepository.findBySprintId(sprintId.toHexString())).thenReturn(List.of(issue));
+
+        Sprint result = controller.startSprint(sprintId.toHexString(), "Bearer valid");
+
+        assertEquals("ACTIVE", result.getStatus());
+        verify(notifications).notify(eq(ownerId.toHexString()), eq(memberId.toHexString()),
+                eq("SPRINT_STARTED"), contains("Release Sprint"), isNull(), eq(projectId.toHexString()));
+        verify(notifications).notify(eq(memberId.toHexString()), eq(memberId.toHexString()),
+                eq("SPRINT_STARTED"), contains("Release Sprint"), isNull(), eq(projectId.toHexString()));
+        verify(notifications).notify(eq(assigneeId.toHexString()), eq(memberId.toHexString()),
+                eq("SPRINT_STARTED"), contains("Release Sprint"), isNull(), eq(projectId.toHexString()));
+    }
+
+    @Test
+    void completeSprint_NotifiesProjectParticipants() {
+        NotificationService notifications = mock(NotificationService.class);
+        SprintController controller = new SprintController(
+                sprintRepository, issueRepository, projectRepository, broadcastService,
+                jwtService, userRepository, null, notifications);
+
+        ObjectId sprintId = new ObjectId();
+        ObjectId ownerId = new ObjectId();
+        project.setOwnerId(ownerId.toHexString());
+
+        Sprint sprint = new Sprint();
+        sprint.setId(sprintId);
+        sprint.setProjectId(projectId.toHexString());
+        sprint.setName("Release Sprint");
+        sprint.setStatus("ACTIVE");
+
+        when(sprintRepository.findById(sprintId)).thenReturn(Optional.of(sprint));
+        when(sprintRepository.save(any(Sprint.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(issueRepository.findBySprintId(sprintId.toHexString())).thenReturn(List.of());
+
+        Sprint result = controller.completeSprint(sprintId.toHexString(), "Bearer valid");
+
+        assertEquals("COMPLETED", result.getStatus());
+        verify(notifications).notify(eq(ownerId.toHexString()), eq(memberId.toHexString()),
+                eq("SPRINT_COMPLETED"), contains("Release Sprint"), isNull(), eq(projectId.toHexString()));
     }
 
     private void allowProjectRead(Sprint sprint) {
