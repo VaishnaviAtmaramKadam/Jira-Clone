@@ -162,6 +162,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [downloadingAttId, setDownloadingAttId] = useState<string | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; name: string } | null>(null);
   const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1114,6 +1115,33 @@ const IssueModel: React.FC<IssueModelProps> = ({
     } finally {
       setUploadingAttachment(false);
     }
+  };
+
+  const handlePreviewAttachment = async (att: any) => {
+    if (!localIssue || !att?.id) return;
+    try {
+      setDownloadingAttId(att.id);
+      setAttachmentError("");
+      const res = await axiosInstance.get(
+        `/api/issues/${localIssue.id}/attachments/${att.id}/download`,
+        { responseType: "blob" }
+      );
+      const blob = new Blob([res.data], {
+        type: att.fileType || res.headers["content-type"] || "application/pdf",
+      });
+      const url = window.URL.createObjectURL(blob);
+      setPreviewAttachment({ url, name: att.originalFilename || "PDF preview" });
+    } catch (err: any) {
+      console.error("Failed to preview attachment", err);
+      setAttachmentError(err.response?.data?.message || "Failed to preview PDF.");
+    } finally {
+      setDownloadingAttId(null);
+    }
+  };
+
+  const handleCloseAttachmentPreview = () => {
+    if (previewAttachment?.url) window.URL.revokeObjectURL(previewAttachment.url);
+    setPreviewAttachment(null);
   };
 
   const handleDownloadAttachment = async (att: any) => {
@@ -2133,7 +2161,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
                           <p
                             className="font-medium text-[#172B4D] truncate cursor-pointer hover:underline"
                             title={att.originalFilename}
-                            onClick={() => handleDownloadAttachment(att)}
+                            onClick={() => (att.originalFilename?.toLowerCase().endsWith(".pdf") || att.fileType?.toLowerCase().includes("pdf")) ? handlePreviewAttachment(att) : handleDownloadAttachment(att)}
                           >
                             {att.originalFilename}
                           </p>
@@ -2860,6 +2888,34 @@ const IssueModel: React.FC<IssueModelProps> = ({
             </DialogContent>
           </Dialog>
         )}
+
+        <Dialog
+          open={!!previewAttachment}
+          onOpenChange={(open) => !open && handleCloseAttachmentPreview()}
+        >
+          <DialogContent className="w-[95vw] max-w-5xl h-[85vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-semibold text-[#172B4D]">
+                {previewAttachment?.name || "PDF Preview"}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-[#5E6C84]">
+                PDF attachment preview
+              </DialogDescription>
+            </DialogHeader>
+            {previewAttachment && (
+              <iframe
+                src={previewAttachment.url}
+                title={previewAttachment.name}
+                className="w-full flex-1 min-h-0 rounded border border-[#DFE1E6]"
+              />
+            )}
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" onClick={handleCloseAttachmentPreview}>
+                Close
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Delete Confirmation Modal */}
         <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
