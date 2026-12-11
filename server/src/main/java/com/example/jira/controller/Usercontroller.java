@@ -200,8 +200,8 @@ public class Usercontroller {
     // ACCOUNT REACTIVATION
     // =========================
     @PostMapping("/reactivate")
-    public UserProfileResponse reactivateAccount(@RequestBody LoginRequest request) {
-        return UserProfileResponse.from(userService.reactivateAccount(request));
+    public User reactivateAccount(@RequestBody LoginRequest request) {
+        return userService.reactivateAccount(request);
     }
 
     // =========================
