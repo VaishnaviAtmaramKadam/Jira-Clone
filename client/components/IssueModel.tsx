@@ -182,7 +182,13 @@ const IssueModel: React.FC<IssueModelProps> = ({
         axiosInstance.get(`/api/issues/${issueId}/timelogs/audit`),
         axiosInstance.get(`/api/issues/${issueId}/audit`),
       ]);
-      const combined = [...(timeLogRes.data || []), ...(issueRes.data || [])]
+      // The time-log audit endpoint returns all audit records, including ISSUE_UPDATE.
+      // The issue audit endpoint returns ISSUE_UPDATE records separately, so exclude
+      // them from the first response before merging to avoid displaying duplicates.
+      const timeLogOnly = (timeLogRes.data || []).filter(
+        (audit: any) => (audit.action || "").toUpperCase() !== "ISSUE_UPDATE"
+      );
+      const combined = [...timeLogOnly, ...(issueRes.data || [])]
         .sort((a: any, b: any) =>
           new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
         );
