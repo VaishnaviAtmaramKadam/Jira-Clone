@@ -365,10 +365,16 @@ const IssueModel: React.FC<IssueModelProps> = ({
 
         // Fetch project team members (owner + members) for Assignee dropdown
         const currentProjId = freshIssue.projectId || selectedProject?.id;
+        // Clear any previous issue's manager identity before loading this project.
+        setIssueProjectManagerId(null);
         if (currentProjId) {
           try {
             const projRes = await axiosInstance.get(`/api/projects/${currentProjId}`);
-            setIssueProjectManagerId(projRes.data?.projectManagerId || null);
+            setIssueProjectManagerId(
+              typeof projRes.data?.projectManagerId === "string"
+                ? projRes.data.projectManagerId
+                : null
+            );
             const membersList: any[] = [];
             if (projRes.data?.owner) {
               membersList.push(projRes.data.owner);
@@ -1347,8 +1353,9 @@ const IssueModel: React.FC<IssueModelProps> = ({
     // Keep the UI permission check aligned with the backend:
     // only the issue assignee or the explicitly assigned project manager
     // can edit/delete any work log on this issue.
-    const managerId =
-      issueProjectManagerId || selectedProject?.projectManagerId || null;
+    // Use only the manager identity fetched for this issue's own project.
+    // Falling back to selectedProject can expose stale permissions from another project.
+    const managerId = issueProjectManagerId;
     const isProjectManager =
       !!managerId &&
       (managerId.toLowerCase() === user.id.toLowerCase() ||
