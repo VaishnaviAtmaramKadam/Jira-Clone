@@ -194,6 +194,11 @@ const Page = () => {
 
   const handleSubmitMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const projectSelection = selectedProject;
+    if (!projectSelection?.id) {
+      setAddMemberError("Please select a project first.");
+      return;
+    }
     const name = memberNameInput.trim();
     const email = memberEmailInput.trim().toLowerCase();
     const password = memberPasswordInput;
@@ -237,7 +242,7 @@ const Page = () => {
         throw new Error("User ID was not returned by signup API.");
       }
 
-      const project = await fetchProjectDetails(String(selectedProject.id));
+      const project = await fetchProjectDetails(String(projectSelection.id));
       const existingIds = Array.isArray(project.memberIds)
         ? project.memberIds.map((id: any) =>
             String(typeof id === "object" ? id.id || id._id : id)
@@ -245,9 +250,9 @@ const Page = () => {
         : [];
       const updatedIds = Array.from(new Set([...existingIds, String(newUserId)]));
 
-      await axiosInstance.put(`/api/projects/${selectedProject.id}`, {
-        name: project.name || selectedProject.name,
-        description: project.description || selectedProject.description || "",
+      await axiosInstance.put(`/api/projects/${projectSelection.id}`, {
+        name: project.name || projectSelection.name,
+        description: project.description || projectSelection.description || "",
         memberIds: updatedIds,
       });
 
