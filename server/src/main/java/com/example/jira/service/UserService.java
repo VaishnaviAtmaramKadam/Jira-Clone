@@ -448,7 +448,7 @@ public class UserService {
                 + "/profile?verifyEmailToken=" + rawToken;
         String htmlBody = "<p>Hello " + escapeHtml(user.getName()) + ",</p>"
                 + "<p>You requested to change your email address to " + escapeHtml(newEmail) + ".</p>"
-                + "<p><a href=\\"" + escapeHtml(verificationLink) + "\\">Verify your new email address</a></p>"
+                + "<p><a href=\"" + escapeHtml(verificationLink) + "\">Verify your new email address</a></p>"
                 + "<p>This verification link expires in 24 hours.</p>"
                 + "<p>If you did not request this change, you can safely ignore this email.</p>";
 
