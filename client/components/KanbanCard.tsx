@@ -61,6 +61,7 @@ const getDueDateStatus = (dueDate?: string, status?: string) => {
   ].join("-");
 
   if (dueDate < today) return "Overdue";
+  if (dueDate === today) return "Due Today";
   if (dueDate <= soon) return "Due Soon";
 
   return "On Track";
@@ -68,6 +69,7 @@ const getDueDateStatus = (dueDate?: string, status?: string) => {
 
 const dueDateStatusColors: Record<string, string> = {
   "On Track": "bg-green-50 text-green-700 border-green-200",
+  "Due Today": "bg-orange-50 text-orange-700 border-orange-200",
   "Due Soon": "bg-yellow-50 text-yellow-700 border-yellow-200",
   Overdue: "bg-red-50 text-red-700 border-red-200",
   Completed: "bg-blue-50 text-blue-700 border-blue-200",
