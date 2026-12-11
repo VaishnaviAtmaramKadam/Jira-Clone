@@ -37,6 +37,9 @@ class UserServiceTest {
     @Mock
     private FileStorageService fileStorageService;
 
+    @Mock
+    private EmailService emailService;
+
     private PasswordEncoder passwordEncoder;
     private JwtService jwtService;
     private UserService userService;
@@ -51,7 +54,7 @@ class UserServiceTest {
         ReflectionTestUtils.setField(jwtService, "secretKey", "test-secret-key-12345678901234567890123456789012");
         ReflectionTestUtils.setField(jwtService, "expirationMs", 3600000L);
 
-        userService = new UserService(userRepository, passwordEncoder, jwtService, fileStorageService);
+        userService = new UserService(userRepository, passwordEncoder, jwtService, fileStorageService, emailService);
 
         userId = new ObjectId();
         testUser = new User();
@@ -251,6 +254,7 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
         when(userRepository.findByEmail("alice.new@example.com")).thenReturn(Optional.empty());
+        when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         String token = jwtService.generateToken(testUser);
