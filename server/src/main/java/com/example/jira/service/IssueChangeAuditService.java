@@ -2,6 +2,8 @@ package com.example.jira.service;
 
 import java.util.Objects;
 import java.util.List;
+import java.time.Duration;
+import java.time.Instant;
 
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
@@ -62,9 +64,26 @@ public class IssueChangeAuditService {
     private void record(Issue issue, String actorId, String userName,
                         String field, String oldValue, String newValue) {
         if (Objects.equals(oldValue, newValue)) return;
+
+        String previous = oldValue == null || oldValue.isBlank() ? "(empty)" : oldValue;
+        String next = newValue == null || newValue.isBlank() ? "(empty)" : newValue;
+
+        // Ignore an identical audit write repeated immediately for the same user/field.
+        // This prevents duplicate records from rapid duplicate update requests while
+        // preserving later legitimate changes (including a change back to an old value).
+        Instant duplicateWindowStart = Instant.now().minus(Duration.ofSeconds(3));
+        boolean duplicate = auditRepository.findByIssueIdOrderByTimestampDesc(issue.getId()).stream()
+                .filter(existing -> "ISSUE_UPDATE".equalsIgnoreCase(existing.getAction()))
+                .anyMatch(existing -> actorIdEquals(existing.getUserId(), actorId)
+                        && Objects.equals(existing.getFieldName(), field)
+                        && Objects.equals(existing.getPreviousValue(), previous)
+                        && Objects.equals(existing.getNewValue(), next)
+                        && existing.getTimestamp() != null
+                        && !existing.getTimestamp().isBefore(duplicateWindowStart));
+
+        if (duplicate) return;
+
         auditRepository.save(new TimeLogAudit(
-                issue.getId(), actorId, userName, field,
-                oldValue == null || oldValue.isBlank() ? "(empty)" : oldValue,
-                newValue == null || newValue.isBlank() ? "(empty)" : newValue));
+                issue.getId(), actorId, userName, field, previous, next));
     }
 }
