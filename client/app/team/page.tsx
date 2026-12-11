@@ -452,7 +452,7 @@ const Page = () => {
                 </select>
               </div>
             </div>
-            {memberMode === "existing" && <p className="text-xs text-[#6B778C]">The existing user's account details and role will not be changed.</p>}
+            {memberMode === "existing" && <p className="text-xs text-[#6B778C]">The existing account role and other details will stay the same; the selected group will be assigned.</p>}
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setAddMemberOpen(false)} disabled={loading}>Cancel</Button>
               <Button type="submit" className="w-full bg-[#0052CC] text-white hover:bg-[#0747A6] sm:w-auto" disabled={loading}>{loading ? "Adding..." : memberMode === "existing" ? "Add Existing User" : "Create & Add Member"}</Button>
