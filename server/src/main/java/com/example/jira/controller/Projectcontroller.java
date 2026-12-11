@@ -364,6 +364,15 @@ public class Projectcontroller {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User is already a member of this project");
         }
 
+        // Apply the selected project-team group to an existing account.
+        // Keep the user's name, email, password, and role unchanged.
+        if (existingUserOpt.isPresent()
+                && request.getGroup() != null
+                && !request.getGroup().isBlank()) {
+            memberUser.setGroup(request.getGroup().trim());
+            userRepository.save(memberUser);
+        }
+
         memberIds.add(memberId);
         project.setMemberIds(memberIds);
 
