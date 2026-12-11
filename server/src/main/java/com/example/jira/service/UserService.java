@@ -12,8 +12,6 @@ import java.util.regex.Pattern;
 
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,13 +36,11 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final FileStorageService fileStorageService;
-    private final JavaMailSender mailSender;
+    private final EmailService emailService;
 
     @Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl = "http://localhost:3000";
 
-    @Value("${spring.mail.username:}")
-    private String senderEmail = "";
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -62,12 +58,12 @@ public class UserService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             FileStorageService fileStorageService,
-            @org.springframework.lang.Nullable JavaMailSender mailSender) {
+            @org.springframework.lang.Nullable EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.fileStorageService = fileStorageService;
-        this.mailSender = mailSender;
+        this.emailService = emailService;
     }
 
     // =========================
@@ -428,10 +424,8 @@ public class UserService {
 
         user.setEmailVerificationToken(hashToken(rawVerificationToken));
         user.setEmailVerificationExpiry(Instant.now().plusSeconds(86400));
-        User saved = userRepository.save(user);
-
-        sendEmailChangeVerificationEmail(saved, saved.getPendingEmail(), rawVerificationToken);
-        return saved;
+        sendEmailChangeVerificationEmail(user, user.getPendingEmail(), rawVerificationToken);
+        return userRepository.save(user);
     }
 
     public User cancelEmailVerification(String id, String token) {
@@ -446,30 +440,37 @@ public class UserService {
     }
 
     private void sendEmailChangeVerificationEmail(User user, String newEmail, String rawToken) {
-        if (mailSender == null) {
-            return;
+        if (emailService == null) {
+            throw new IllegalArgumentException("Email service is not configured. Please try again later.");
         }
-        try {
-            String verificationLink = (frontendUrl != null ? frontendUrl : "http://localhost:3000")
-                    + "/profile?verifyEmailToken=" + rawToken;
 
-            SimpleMailMessage message = new SimpleMailMessage();
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                message.setFrom(senderEmail);
-            }
-            message.setTo(newEmail);
-            message.setSubject("Jira Clone - Verify Your New Email Address");
-            message.setText(
-                    "Hello " + user.getName() + ",\n\n"
-                    + "You requested to change your email address to " + newEmail + ".\n\n"
-                    + "Click the link below to verify and complete this change:\n\n"
-                    + verificationLink + "\n\n"
-                    + "This verification link expires in 24 hours.\n"
-                    + "If you did not request this change, you can safely ignore this email."
+        String verificationLink = (frontendUrl != null ? frontendUrl : "http://localhost:3000")
+                + "/profile?verifyEmailToken=" + rawToken;
+        String htmlBody = "<p>Hello " + escapeHtml(user.getName()) + ",</p>"
+                + "<p>You requested to change your email address to " + escapeHtml(newEmail) + ".</p>"
+                + "<p><a href=\\"" + escapeHtml(verificationLink) + "\\">Verify your new email address</a></p>"
+                + "<p>This verification link expires in 24 hours.</p>"
+                + "<p>If you did not request this change, you can safely ignore this email.</p>";
+
+        boolean sent = emailService.sendEmail(
+                newEmail,
+                "Jira Clone - Verify Your New Email Address",
+                htmlBody
+        );
+        if (!sent) {
+            throw new IllegalArgumentException(
+                    "Verification email could not be sent. Please check the email service configuration and try again."
             );
-            mailSender.send(message);
-        } catch (Exception ignored) {
         }
+    }
+
+    private String escapeHtml(String value) {
+        if (value == null) return "";
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\\\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     // =========================
