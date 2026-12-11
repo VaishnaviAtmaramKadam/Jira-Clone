@@ -204,6 +204,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   // Assignee & Project Team
   const [projectMembers, setProjectMembers] = useState<any[]>([]);
   const [isUpdatingAssignee, setIsUpdatingAssignee] = useState(false);
+  const [availableSprints, setAvailableSprints] = useState<any[]>([]);
 
   // Sharing & Feedback
   const [shareCopied, setShareCopied] = useState(false);
@@ -446,6 +447,20 @@ const IssueModel: React.FC<IssueModelProps> = ({
     loadIssueDetails();
   }, [isOpen, issue?.id, selectedProject?.id]);
 
+  useEffect(() => {
+    const projectId = localIssue?.projectId || selectedProject?.id;
+    if (!isOpen || !projectId) {
+      setAvailableSprints([]);
+      return;
+    }
+    axiosInstance.get(`/api/sprints/project/${projectId}`)
+      .then((res) => setAvailableSprints(res.data || []))
+      .catch((err) => {
+        console.error("Failed to load project sprints", err);
+        setAvailableSprints([]);
+      });
+  }, [isOpen, localIssue?.projectId, selectedProject?.id]);
+
   /* =====================
      Fetch Assignee details
   ===================== */
@@ -509,6 +524,27 @@ const IssueModel: React.FC<IssueModelProps> = ({
         err.response?.data?.error ||
         "Status update failed. Verify all blocking dependencies or subtasks are resolved.";
       setActionError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSprintChange = async (newSprintId: string) => {
+    if (!localIssue || localIssue.type === "SUBTASK") return;
+    setActionError("");
+    try {
+      setLoading(true);
+      const res = await axiosInstance.put(`/api/issues/${localIssue.id}`, {
+        ...localIssue,
+        sprintId: newSprintId || null,
+      });
+      setLocalIssue(res.data);
+      setSuccessBanner(newSprintId ? "Issue added to sprint successfully" : "Issue moved to backlog successfully");
+      setTimeout(() => setSuccessBanner(""), 4000);
+      fetchTimeLogAudits(localIssue.id);
+      onUpdate?.();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || "Failed to update sprint.");
     } finally {
       setLoading(false);
     }
@@ -2361,6 +2397,32 @@ const IssueModel: React.FC<IssueModelProps> = ({
                   <option value="IN_PROGRESS">In Progress</option>
                   <option value="DONE">Done</option>
                 </select>
+              </div>
+
+              {/* Sprint Selector */}
+              <div>
+                <label className="text-xs font-bold uppercase text-[#5E6C84] mb-1 block">
+                  Sprint
+                </label>
+                {localIssue.type === "SUBTASK" ? (
+                  <p className="text-xs text-[#5E6C84]">
+                    Inherits sprint from parent issue.
+                  </p>
+                ) : (
+                  <select
+                    value={localIssue.sprintId || ""}
+                    onChange={(e) => handleSprintChange(e.target.value)}
+                    disabled={loading}
+                    className="w-full h-9 rounded border border-[#DFE1E6] bg-white px-2.5 text-xs font-semibold text-[#172B4D] focus:ring-2 focus:ring-[#0052CC]"
+                  >
+                    <option value="">Backlog (no sprint)</option>
+                    {availableSprints.map((sprint) => (
+                      <option key={sprint.id} value={sprint.id}>
+                        {sprint.name || "Untitled sprint"}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               {/* Due Date */}
