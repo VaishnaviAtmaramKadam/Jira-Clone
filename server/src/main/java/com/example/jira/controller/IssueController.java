@@ -272,6 +272,17 @@ public class IssueController {
         return issueService.getTimeLogs(id, actorId);
     }
 
+    @GetMapping("/{id}/audit")
+    public List<TimeLogAudit> getIssueChangeAudits(
+            @PathVariable String id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        String actorId = requireActorId(authHeader);
+        Issue issue = issueService.getIssueById(id);
+        authorizeProjectMutation(actorId, issue.getProjectId());
+        return issueChangeAuditService != null
+                ? issueChangeAuditService.getAudits(id) : Collections.emptyList();
+    }
+
     @GetMapping("/{id}/timelogs/audit")
     public List<TimeLogAudit> getTimeLogAudits(
             @PathVariable String id,
