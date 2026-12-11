@@ -145,6 +145,7 @@ const Page = () => {
             const details = projectDetails[project.id];
             const managerId = details?.projectManagerId || project.projectManagerId || project.ownerId || "";
             const managerName = details?.projectManagerName || project.projectManagerName || details?.owner?.name || "Project Owner";
+            const canManageProject = !!user?.id && (user.id === project.ownerId || user.id === managerId);
             const managerOptions = [
               ...(details?.owner ? [details.owner] : []),
               ...(Array.isArray(details?.members) ? details.members : []),
@@ -196,7 +197,8 @@ const Page = () => {
                         id={"manager-" + project.id}
                         value={managerSelections[project.id] || managerId}
                         onChange={(event) => setManagerSelections((prev) => ({ ...prev, [project.id]: event.target.value }))}
-                        className="h-9 w-full rounded-md border border-[#DFE1E6] bg-white px-2 text-sm"
+                        disabled={!canManageProject || managerOptions.length === 0}
+                        className="h-9 w-full rounded-md border border-[#DFE1E6] bg-white px-2 text-sm disabled:bg-[#F4F5F7]"
                       >
                         {managerOptions.map((member: any) => (
                           <option key={member.id} value={member.id}>{member.name} ({member.email})</option>
@@ -207,7 +209,7 @@ const Page = () => {
                         size="sm"
                         variant="outline"
                         className="w-full"
-                        disabled={!managerSelections[project.id] || managerSelections[project.id] === managerId || managerSaving === project.id}
+                        disabled={!canManageProject || !managerSelections[project.id] || managerSelections[project.id] === managerId || managerSaving === project.id}
                         onClick={() => saveProjectManager(project.id)}
                       >
                         {managerSaving === project.id ? "Saving..." : "Save Project Manager"}
