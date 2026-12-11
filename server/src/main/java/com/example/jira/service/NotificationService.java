@@ -120,7 +120,12 @@ public class NotificationService {
         }
 
         // Email delivery for assignment and mention
-        if (emailService != null && ("ISSUE_ASSIGNED".equalsIgnoreCase(type) || "USER_MENTIONED".equalsIgnoreCase(type) || "ISSUE_COMMENTED".equalsIgnoreCase(type) || "DEADLINE_REMINDER".equalsIgnoreCase(type))) {
+        if (emailService != null && ("ISSUE_ASSIGNED".equalsIgnoreCase(type)
+                || "USER_MENTIONED".equalsIgnoreCase(type)
+                || "ISSUE_COMMENTED".equalsIgnoreCase(type)
+                || "DEADLINE_REMINDER".equalsIgnoreCase(type)
+                || "SPRINT_STARTED".equalsIgnoreCase(type)
+                || "SPRINT_COMPLETED".equalsIgnoreCase(type))) {
             try {
                 if (userRepository != null) {
                     User recipient = userRepository.findById(new ObjectId(normRecipient)).orElse(null);
