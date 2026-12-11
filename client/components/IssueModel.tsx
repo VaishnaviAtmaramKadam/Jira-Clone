@@ -60,7 +60,7 @@ const getTodayDate = () => {
 
 const getDueDateStatus = (dueDate?: string, status?: string) => {
   if (!dueDate) return null;
-  if (status === "DONE") return "Completed";
+  if (status?.trim().toUpperCase() === "DONE" || status?.trim().toUpperCase() === "COMPLETED") return "Completed";
 
   const today = getTodayDate();
   const soonDate = new Date(`${today}T00:00:00`);
@@ -73,6 +73,7 @@ const getDueDateStatus = (dueDate?: string, status?: string) => {
   ].join("-");
 
   if (dueDate < today) return "Overdue";
+  if (dueDate === today) return "Due Today";
   if (dueDate <= soon) return "Due Soon";
 
   return "On Track";
@@ -2351,6 +2352,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
                       const statusClasses: Record<string, string> = {
                         Completed: "bg-green-100 text-green-800",
                         Overdue: "bg-red-100 text-red-800",
+                        "Due Today": "bg-orange-100 text-orange-800",
                         "Due Soon": "bg-amber-100 text-amber-800",
                         "On Track": "bg-blue-100 text-blue-800",
                       };
