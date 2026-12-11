@@ -27,6 +27,7 @@ const Page = () => {
   const { login } = useAuth();
 
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isReactivateAccount, setIsReactivateAccount] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
@@ -45,6 +46,9 @@ const Page = () => {
 
     if (params.get("expired") === "true") {
       setError("Your session has expired. Please sign in to continue.");
+    }
+    if (params.get("deactivated") === "true") {
+      setSuccess("Your account has been deactivated. You can reactivate it here whenever you are ready.");
     }
   }, []);
 
@@ -70,7 +74,14 @@ const Page = () => {
     setSuccess("");
 
     try {
-      if (isSignUp) {
+      if (isReactivateAccount) {
+        const res = await axiosInstance.post("/api/users/reactivate", {
+          email: formData.email,
+          password: formData.password,
+        });
+        login(res.data);
+        router.push("/");
+      } else if (isSignUp) {
         const res = await axiosInstance.post("/api/users/signup", {
           name: formData.name,
           email: formData.email,
@@ -143,9 +154,11 @@ const Page = () => {
           <h1 className="text-xl font-bold tracking-tight text-[#172B4D] sm:text-2xl">
             {showForgotPassword
               ? "Reset your password"
-              : isSignUp
-                ? "Create your account"
-                : "Log in to your account"}
+              : isReactivateAccount
+                ? "Reactivate your account"
+                : isSignUp
+                  ? "Create your account"
+                  : "Log in to your account"}
           </h1>
         </div>
 
@@ -155,17 +168,21 @@ const Page = () => {
             <CardTitle className="text-lg">
               {showForgotPassword
                 ? "Forgot Password"
-                : isSignUp
-                  ? "Get started"
-                  : "Welcome back"}
+                : isReactivateAccount
+                  ? "Reactivate Account"
+                  : isSignUp
+                    ? "Get started"
+                    : "Welcome back"}
             </CardTitle>
 
             <CardDescription className="text-xs leading-relaxed sm:text-sm">
               {showForgotPassword
                 ? "Enter your registered email address to request a password reset."
-                : isSignUp
-                  ? "Create an account to start managing your projects."
-                  : "Enter your credentials to access your Jira projects."}
+                : isReactivateAccount
+                  ? "Enter your registered email and password to reactivate your account."
+                  : isSignUp
+                    ? "Create an account to start managing your projects."
+                    : "Enter your credentials to access your Jira projects."}
             </CardDescription>
           </CardHeader>
 
@@ -355,17 +372,27 @@ const Page = () => {
                 >
                   {isLoading
                     ? "Processing..."
-                    : isSignUp
-                      ? "Sign up"
-                      : "Log in"}
+                    : isReactivateAccount
+                      ? "Reactivate Account"
+                      : isSignUp
+                        ? "Sign up"
+                        : "Log in"}
 
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
             )}
 
+            {!showForgotPassword && !isSignUp && !isReactivateAccount && (
+              <div className="mt-4 text-center text-xs sm:text-sm">
+                <button type="button" onClick={() => { setIsReactivateAccount(true); setError(""); setSuccess(""); }} className="font-semibold text-[#0052CC] hover:underline">
+                  Reactivate Account
+                </button>
+              </div>
+            )}
+
             {/* Switch Login / Signup */}
-            {!showForgotPassword && (
+            {!showForgotPassword && !isReactivateAccount && (
               <div className="mt-5 text-center text-xs leading-relaxed text-[#6B778C] sm:mt-6 sm:text-sm">
                 {isSignUp
                   ? "Already have an account? "
@@ -387,6 +414,13 @@ const Page = () => {
                   className="font-semibold text-[#0052CC] hover:underline"
                 >
                   {isSignUp ? "Log in" : "Sign up"}
+                </button>
+              </div>
+            )}
+            {isReactivateAccount && (
+              <div className="mt-5 text-center text-xs sm:text-sm">
+                <button type="button" onClick={() => { setIsReactivateAccount(false); setError(""); setSuccess(""); }} className="font-semibold text-[#0052CC] hover:underline">
+                  Back to Login
                 </button>
               </div>
             )}
