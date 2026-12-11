@@ -61,7 +61,7 @@ public class IssueChangeAuditService {
 
     private String text(Object value) { return value == null ? "" : value.toString(); }
 
-    private void record(Issue issue, String actorId, String userName,
+    private synchronized void record(Issue issue, String actorId, String userName,
                         String field, String oldValue, String newValue) {
         if (Objects.equals(oldValue, newValue)) return;
 
