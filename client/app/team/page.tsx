@@ -204,7 +204,7 @@ const Page = () => {
     const name = memberNameInput.trim();
     const email = memberEmailInput.trim().toLowerCase();
     const password = memberPasswordInput;
-    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (memberMode === "new" && !name) {
       setAddMemberError("Member name is required.");
