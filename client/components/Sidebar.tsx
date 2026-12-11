@@ -40,6 +40,7 @@ const Sidebar = () => {
   const [loading, setloading] = useState(false);
   const [showprojectmenu, setShowprojectmenu] = useState(false);
   const [showcreateissuemodel, setShowcreateissuemodel] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Desktop sidebar collapse state
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -239,16 +240,37 @@ const Sidebar = () => {
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4">
           {/* Search */}
           {showLabels && (
-            <div className="mb-6 px-2">
-              <div className="relative">
+            <form
+              className="mb-6 flex gap-1 px-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const query = searchQuery.trim();
+                if (!query) return;
+                router.push(`/?search=${encodeURIComponent(query)}`);
+                setIsMobileOpen(false);
+              }}
+            >
+              <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-
                 <Input
-                  placeholder="Search..."
+                  placeholder="Search issues..."
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
                   className="h-9 bg-white pl-8 focus-visible:ring-[#0052CC]"
+                  aria-label="Search issues"
                 />
               </div>
-            </div>
+              <Button
+                type="submit"
+                size="icon"
+                aria-label="Search issues"
+                title="Search issues"
+                disabled={!searchQuery.trim()}
+                className="h-9 w-9 shrink-0 bg-[#0052CC] text-white hover:bg-[#0747A6] disabled:opacity-50"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
+            </form>
           )}
 
           {/* Navigation Links */}
