@@ -447,6 +447,12 @@ public class Projectcontroller {
         memberIds.remove(userId);
         project.setMemberIds(memberIds);
 
+        // If the current manager is removed, return management to the project owner.
+        if (project.getProjectManagerId() != null
+                && project.getProjectManagerId().equalsIgnoreCase(userId)) {
+            project.setProjectManagerId(project.getOwnerId());
+        }
+
         Project saved = projectrepository.save(project);
         if (broadcastService != null) {
             recordProjectUpdated(saved);
