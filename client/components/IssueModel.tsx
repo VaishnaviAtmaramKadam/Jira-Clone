@@ -163,7 +163,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [downloadingAttId, setDownloadingAttId] = useState<string | null>(null);
-  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; name: string; type: "pdf" | "docx"; text?: string } | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; name: string; type: "pdf" | "docx" | "image"; text?: string } | null>(null);
   const [deletingAttId, setDeletingAttId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1192,7 +1192,10 @@ const IssueModel: React.FC<IssueModelProps> = ({
         { responseType: "blob" }
       );
       const fileName = att.originalFilename || "Attachment preview";
-      const isDocx = fileName.toLowerCase().endsWith(".docx");
+      const lowerFileName = fileName.toLowerCase();
+      const fileType = (att.fileType || "").toLowerCase();
+      const isDocx = lowerFileName.endsWith(".docx");
+      const isImage = fileType.startsWith("image/") || /\.(png|jpe?g)$/i.test(lowerFileName);
 
       if (isDocx) {
         const browserWindow = window as any;
@@ -1220,6 +1223,15 @@ const IssueModel: React.FC<IssueModelProps> = ({
           arrayBuffer: await res.data.arrayBuffer(),
         });
         setPreviewAttachment({ url: "", name: fileName, type: "docx", text: result.value || "This document contains no readable text." });
+      } else if (isImage) {
+        const imageMimeType = fileType.startsWith("image/")
+          ? fileType
+          : lowerFileName.endsWith(".png")
+            ? "image/png"
+            : "image/jpeg";
+        const blob = new Blob([res.data], { type: imageMimeType });
+        const url = window.URL.createObjectURL(blob);
+        setPreviewAttachment({ url, name: fileName, type: "image" });
       } else {
         const blob = new Blob([res.data], { type: "application/pdf" });
         const url = window.URL.createObjectURL(blob);
@@ -2269,7 +2281,8 @@ const IssueModel: React.FC<IssueModelProps> = ({
                             onClick={() => {
                               const fileName = (att.originalFilename || "").toLowerCase();
                               const fileType = (att.fileType || "").toLowerCase();
-                              if (fileName.endsWith(".pdf") || fileType.includes("pdf") || fileName.endsWith(".docx") || fileType.includes("officedocument")) {
+                              const isImage = fileType.startsWith("image/") || /\.(png|jpe?g)$/i.test(fileName);
+                              if (fileName.endsWith(".pdf") || fileType.includes("pdf") || fileName.endsWith(".docx") || fileType.includes("officedocument") || isImage) {
                                 handlePreviewAttachment(att);
                               } else {
                                 handleDownloadAttachment(att);
@@ -3039,7 +3052,11 @@ const IssueModel: React.FC<IssueModelProps> = ({
                 {previewAttachment?.name || "PDF Preview"}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#5E6C84]">
-                {previewAttachment?.type === "docx" ? "Word document text preview" : "PDF attachment preview"}
+                {previewAttachment?.type === "docx"
+                  ? "Word document text preview"
+                  : previewAttachment?.type === "image"
+                    ? "Image attachment preview"
+                    : "PDF attachment preview"}
               </DialogDescription>
             </DialogHeader>
             {previewAttachment?.type === "pdf" && (
@@ -3048,6 +3065,15 @@ const IssueModel: React.FC<IssueModelProps> = ({
                 title={previewAttachment.name}
                 className="w-full flex-1 min-h-0 rounded border border-[#DFE1E6]"
               />
+            )}
+            {previewAttachment?.type === "image" && (
+              <div className="w-full flex-1 min-h-0 overflow-auto rounded border border-[#DFE1E6] bg-[#F4F5F7] p-3 flex items-center justify-center">
+                <img
+                  src={previewAttachment.url}
+                  alt={previewAttachment.name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
             )}
             {previewAttachment?.type === "docx" && (
               <div className="w-full flex-1 min-h-0 overflow-auto rounded border border-[#DFE1E6] bg-white p-5 text-sm leading-6 text-[#172B4D] whitespace-pre-wrap">
