@@ -18,7 +18,7 @@ const ClientLayout = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (!isMounted || isAuthLoading) return;
 
-    const publicPages = ["/login", "/setup-project", "/reset-password"];
+    const publicPages = ["/login", "/setup-project", "/reset-password", "/verify-email"];
     const isPublic = publicPages.includes(pathname);
 
     if (!isAuthenticated && !isPublic) {
@@ -37,7 +37,8 @@ const ClientLayout = ({ children }: { children: React.ReactNode }) => {
   const isAuthPage =
     pathname === "/login" ||
     pathname === "/setup-project" ||
-    pathname === "/reset-password";
+    pathname === "/reset-password" ||
+    pathname === "/verify-email";
 
   return isAuthPage ? (
     children
