@@ -207,25 +207,34 @@ public class FileStorageService {
                     "Uploaded file content is not a valid image of the selected type");
         }
 
-        String safeFilename =
-                "avatar-" + (userId != null ? userId : "user")
-                        + "-" + UUID.randomUUID() + extension;
-
-        Path targetLocation =
-                this.avatarStorageLocation.resolve(safeFilename).normalize();
-
-        if (!targetLocation.startsWith(this.avatarStorageLocation)) {
-            throw new SecurityException("Invalid file path detected");
-        }
-
         try {
-            Files.write(targetLocation, content);
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Failed to store uploaded avatar image", e);
-        }
+            String publicId = "avatar-" + (userId != null ? userId : "user")
+                    + "-" + UUID.randomUUID();
 
-        return "/api/uploads/avatars/" + safeFilename;
+            Map<?, ?> uploadResult = getCloudinary().uploader().upload(
+                    content,
+                    ObjectUtils.asMap(
+                            "resource_type", "image",
+                            "folder", "jira-avatars",
+                            "public_id", publicId
+                    )
+            );
+
+            String secureUrl = (String) uploadResult.get("secure_url");
+            if (secureUrl == null || secureUrl.isBlank()
+                    || !secureUrl.startsWith("https://")) {
+                throw new IllegalStateException(
+                        "Cloudinary did not return a valid secure avatar URL");
+            }
+
+            return secureUrl;
+        } catch (Exception e) {
+            if (e instanceof RuntimeException) {
+                throw (RuntimeException) e;
+            }
+            throw new RuntimeException(
+                    "Failed to upload avatar to Cloudinary", e);
+        }
     }
 
     public Resource loadAvatar(String fileName) {
