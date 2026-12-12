@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   MoreHorizontal,
   Plus,
+  Play,
   Search,
   Share2,
   Users,
@@ -44,6 +45,7 @@ const BacklogPage = () => {
   const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
   const [backlogSearch, setBacklogSearch] = useState("");
   const [selectedSprintFilter, setSelectedSprintFilter] = useState("BACKLOG");
+  const [sprintActionId, setSprintActionId] = useState<string | null>(null);
 
   const [copied, setCopied] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -164,6 +166,26 @@ const BacklogPage = () => {
       setLoading(false);
     }
   }, [selectedProject?.id]);
+
+  const handleSprintAction = async (sprint: any, action: "start" | "complete") => {
+    if (!sprint?.id || sprintActionId) return;
+    const actionLabel = action === "start" ? "start" : "complete";
+    const confirmed = window.confirm(
+      action === "start"
+        ? `Start sprint "${sprint.name || "Sprint"}" and notify project participants?`
+        : `Complete sprint "${sprint.name || "Sprint"}" and notify project participants?`
+    );
+    if (!confirmed) return;
+    try {
+      setSprintActionId(sprint.id);
+      await axiosInstance.put(`/api/sprints/${sprint.id}/${actionLabel}`);
+      await fetchData();
+    } catch (error: any) {
+      window.alert(error.response?.data?.message || `Unable to ${actionLabel} sprint. Please try again.`);
+    } finally {
+      setSprintActionId(null);
+    }
+  };
 
   useEffect(() => {
     revokedProjectIdRef.current = null;
@@ -450,27 +472,29 @@ const BacklogPage = () => {
                 const total = sprintTotals[sprint.id];
 
                 return (
-                  <div
-                    key={sprint.id}
-                    className="flex flex-col gap-1 px-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-                  >
-                    <span className="min-w-0 break-words text-[#42526E]">
-                      {sprint.name || "Sprint"}
-                    </span>
-
-                    {total?.loading || !total ? (
-                      <span className="text-xs text-[#6B778C]">
-                        Loading…
+                  <div key={sprint.id} className="flex flex-col gap-2 px-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="min-w-0 break-words text-[#42526E]">{sprint.name || "Sprint"}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${sprint.status === "ACTIVE" ? "bg-emerald-100 text-emerald-700" : sprint.status === "COMPLETED" ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-700"}`}>
+                        {sprint.status || "PLANNED"}
                       </span>
-                    ) : total.error ? (
-                      <span className="break-words text-xs text-red-700" role="status">
-                        {total.error}
-                      </span>
-                    ) : (
-                      <span className="text-xs font-semibold text-[#172B4D] sm:text-right">
-                        {formatMinutes(total.minutes)}
-                      </span>
-                    )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {total?.loading || !total ? (
+                        <span className="text-xs text-[#6B778C]">Loading time…</span>
+                      ) : total.error ? (
+                        <span className="break-words text-xs text-red-700" role="status">{total.error}</span>
+                      ) : (
+                        <span className="text-xs font-semibold text-[#172B4D]">{formatMinutes(total.minutes)}</span>
+                      )}
+                      {sprint.status !== "COMPLETED" && (
+                        <Button size="sm" variant={sprint.status === "ACTIVE" ? "outline" : "default"} disabled={sprintActionId !== null}
+                          onClick={() => handleSprintAction(sprint, sprint.status === "ACTIVE" ? "complete" : "start")}
+                          className="h-8 gap-1.5 px-3 text-xs">
+                          {sprintActionId === sprint.id ? "Saving…" : sprint.status === "ACTIVE" ? "Complete Sprint" : <><Play className="h-3.5 w-3.5" />Start Sprint</>}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
