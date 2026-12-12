@@ -1,50 +1,86 @@
 package com.example.jira.service;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(EmailService.class);
+    private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
-    private final JavaMailSender mailSender;
+    private final ObjectMapper objectMapper;
+    private final HttpClient httpClient;
 
-    @Value("${spring.mail.username:}")
-    private String fromEmail;
+    @Value("${app.email.apps-script-url:}")
+    private String appsScriptUrl;
 
-    public EmailService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
+    @Value("${app.email.apps-script-secret:}")
+    private String appsScriptSecret;
+
+    public EmailService(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(20))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
     }
 
     public boolean sendEmail(String to, String subject, String htmlBody) {
-        if (fromEmail == null || fromEmail.isBlank()) {
-            logger.error("Cannot send email because SMTP_USERNAME is not configured.");
+        if (appsScriptUrl == null || appsScriptUrl.isBlank()
+                || appsScriptSecret == null || appsScriptSecret.isBlank()) {
+            logger.error("Cannot send email: Google Apps Script URL or secret is not configured.");
             return false;
         }
 
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail);
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody, true);
+            var payload = objectMapper.createObjectNode();
+            payload.put("secret", appsScriptSecret);
+            payload.put("to", to);
+            payload.put("subject", subject);
+            payload.put("htmlBody", htmlBody);
+            payload.put("textBody", "Please open this email in an HTML-compatible email client.");
 
-            mailSender.send(message);
-            logger.info("Email sent successfully to {} using Gmail SMTP.", to);
-            return true;
-        } catch (MessagingException | MailException e) {
-            logger.error("Gmail SMTP email failed for {}. Error: {}", to, e.getMessage());
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(appsScriptUrl))
+                    .timeout(Duration.ofSeconds(45))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(
+                    request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                logger.error("Google Apps Script email request failed with HTTP status {}.", response.statusCode());
+                return false;
+            }
+
+            JsonNode result = objectMapper.readTree(response.body());
+            boolean sent = result.path("success").asBoolean(false);
+            if (sent) {
+                logger.info("Email request accepted by Google Apps Script for {}.", to);
+                return true;
+            }
+
+            logger.error("Google Apps Script rejected email request: {}",
+                    result.path("message").asText("Unknown error"));
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.error("Google Apps Script email request was interrupted.", e);
+            return false;
+        } catch (Exception e) {
+            logger.error("Google Apps Script email request failed: {}", e.getMessage());
             return false;
         }
     }
