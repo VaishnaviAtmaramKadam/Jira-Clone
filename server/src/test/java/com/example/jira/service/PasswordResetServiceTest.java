@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -30,7 +29,7 @@ class PasswordResetServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private JavaMailSender mailSender;
+    private EmailService emailService;
 
     private PasswordEncoder passwordEncoder;
     private PasswordResetService passwordResetService;
@@ -42,7 +41,7 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         passwordEncoder = new BCryptPasswordEncoder();
-        passwordResetService = new PasswordResetService(userRepository, passwordEncoder, mailSender);
+        passwordResetService = new PasswordResetService(userRepository, passwordEncoder, emailService);
 
         plainToken = "sample-reset-token-12345";
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
