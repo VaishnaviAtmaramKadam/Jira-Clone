@@ -704,7 +704,7 @@ public class IssueService {
     }
 
     private boolean isTimeLogModifierAuthorized(
-            String actorId, Issue issue, Project project, TimeLog log) {
+            String actorId, Issue issue, Project project) {
         if (actorId == null || actorId.isBlank() || issue == null) return false;
 
         if (userRepository != null && ObjectId.isValid(actorId)
@@ -733,6 +733,13 @@ public class IssueService {
         // the explicitly assigned project manager. The assignee may manage
         // every work log on the issue, not only logs they originally created.
         return isAssignee || isProjectManager;
+    }
+
+    public boolean canManageTimeLogs(String issueId, String actorId) {
+        if (actorId == null || actorId.isBlank()) return false;
+        Issue issue = getIssue(issueId);
+        Project project = getProject(issue.getProjectId());
+        return isTimeLogModifierAuthorized(actorId, issue, project);
     }
 
     // TIME TRACKING & WORKLOGS
@@ -946,7 +953,7 @@ public class IssueService {
             throw new IllegalArgumentException("Time log not found: " + timeLogId);
         }
 
-        if (!isTimeLogModifierAuthorized(actorId, issue, project, foundLog)) {
+        if (!isTimeLogModifierAuthorized(actorId, issue, project)) {
             throw new SecurityException(
                     "Forbidden: only the issue assignee or project manager can modify this work log");
         }
@@ -1090,7 +1097,7 @@ public class IssueService {
             throw new IllegalArgumentException("Time log not found: " + timeLogId);
         }
 
-        if (!isTimeLogModifierAuthorized(actorId, issue, project, foundLog)) {
+        if (!isTimeLogModifierAuthorized(actorId, issue, project)) {
             throw new SecurityException(
                     "Forbidden: only the issue assignee or project manager can delete this work log");
         }
