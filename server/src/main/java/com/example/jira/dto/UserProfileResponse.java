@@ -19,6 +19,10 @@ public record UserProfileResponse(
         this(id, name, email, role, group, avatar, createdAt, null, true);
     }
 
+    public UserProfileResponse(String id, String name, String email, String role, String group, String avatar, Instant createdAt, String pendingEmail) {
+        this(id, name, email, role, group, avatar, createdAt, pendingEmail, true);
+    }
+
     public static UserProfileResponse from(User user) {
         return new UserProfileResponse(
                 user.getId(),
