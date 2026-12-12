@@ -282,6 +282,14 @@ public class IssueController {
         return issueService.addTimeLog(id, request, actorId);
     }
 
+    @GetMapping("/{id}/timelogs/permissions")
+    public Map<String, Boolean> getTimeLogPermissions(
+            @PathVariable String id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        String actorId = requireActorId(authHeader);
+        return Map.of("canManage", issueService.canManageTimeLogs(id, actorId));
+    }
+
     @GetMapping("/{id}/timelogs")
     public List<TimeLog> getTimeLogs(
             @PathVariable String id,
