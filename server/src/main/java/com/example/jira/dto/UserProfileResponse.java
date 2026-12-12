@@ -12,10 +12,11 @@ public record UserProfileResponse(
         String group,
         String avatar,
         Instant createdAt,
-        String pendingEmail) {
+        String pendingEmail,
+        boolean emailNotificationsEnabled) {
 
     public UserProfileResponse(String id, String name, String email, String role, String group, String avatar, Instant createdAt) {
-        this(id, name, email, role, group, avatar, createdAt, null);
+        this(id, name, email, role, group, avatar, createdAt, null, true);
     }
 
     public static UserProfileResponse from(User user) {
@@ -27,6 +28,7 @@ public record UserProfileResponse(
                 user.getGroup(),
                 user.getAvatar(),
                 user.getCreatedAt(),
-                user.getPendingEmail());
+                user.getPendingEmail(),
+                user.isEmailNotificationsEnabled());
     }
 }
