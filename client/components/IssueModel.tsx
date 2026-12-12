@@ -206,6 +206,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const [isUpdatingAssignee, setIsUpdatingAssignee] = useState(false);
   const [availableSprints, setAvailableSprints] = useState<any[]>([]);
   const [issueProjectManagerId, setIssueProjectManagerId] = useState<string | null>(null);
+  const [canManageWorkLogs, setCanManageWorkLogs] = useState(false);
 
   // Sharing & Feedback
   const [shareCopied, setShareCopied] = useState(false);
@@ -454,6 +455,29 @@ const IssueModel: React.FC<IssueModelProps> = ({
 
     loadIssueDetails();
   }, [isOpen, issue?.id, selectedProject?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOpen || !localIssue?.id || !user?.id) {
+      setCanManageWorkLogs(false);
+      return;
+    }
+
+    setCanManageWorkLogs(false);
+    axiosInstance
+      .get(`/api/issues/${localIssue.id}/timelogs/permissions`)
+      .then((res) => {
+        if (!cancelled) setCanManageWorkLogs(res.data?.canManage === true);
+      })
+      .catch((err) => {
+        console.error("Failed to load worklog permissions", err);
+        if (!cancelled) setCanManageWorkLogs(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, localIssue?.id, user?.id]);
 
   useEffect(() => {
     const projectId = localIssue?.projectId || selectedProject?.id;
@@ -1359,28 +1383,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const original = localIssue?.originalEstimateMinutes || 0;
   const totalTracked = Math.max(timeSpent + remaining, original);
   const spentPercent = totalTracked > 0 ? Math.min(100, Math.round((timeSpent / totalTracked) * 100)) : 0;
-  const canManageWorkLog = (_log: any) => {
-    if (!user || !localIssue) return false;
-
-    // Keep the UI permission check aligned with the backend:
-    // only the issue assignee or the explicitly assigned project manager
-    // can edit/delete any work log on this issue.
-    // Use only the manager identity fetched for this issue's own project.
-    // Falling back to selectedProject can expose stale permissions from another project.
-    const managerId = issueProjectManagerId;
-    const isProjectManager =
-      !!managerId &&
-      (managerId.toLowerCase() === user.id.toLowerCase() ||
-        (!!user.email && managerId.toLowerCase() === user.email.toLowerCase()));
-
-    const assigneeId = localIssue.assigneeId;
-    const isAssignee =
-      !!assigneeId &&
-      (assigneeId.toLowerCase() === user.id.toLowerCase() ||
-        (!!user.email && assigneeId.toLowerCase() === user.email.toLowerCase()));
-
-    return isProjectManager || isAssignee;
-  };
+  const canManageWorkLog = (_log: any) => canManageWorkLogs;
 
   // Helper check: Is this task blocked by an incomplete dependency?
   const hasIncompleteDependencies = dependencies.some(
