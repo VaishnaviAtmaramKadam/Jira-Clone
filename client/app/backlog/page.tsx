@@ -46,6 +46,11 @@ const BacklogPage = () => {
   const [backlogSearch, setBacklogSearch] = useState("");
   const [selectedSprintFilter, setSelectedSprintFilter] = useState("BACKLOG");
   const [sprintActionId, setSprintActionId] = useState<string | null>(null);
+  const [showCreateSprint, setShowCreateSprint] = useState(false);
+  const [newSprintName, setNewSprintName] = useState("");
+  const [newSprintGoal, setNewSprintGoal] = useState("");
+  const [creatingSprint, setCreatingSprint] = useState(false);
+  const [createSprintError, setCreateSprintError] = useState("");
 
   const [copied, setCopied] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -292,6 +297,30 @@ const BacklogPage = () => {
     }
   };
 
+  const createSprint = async () => {
+    if (!selectedProject?.id || !newSprintName.trim() || creatingSprint) return;
+
+    try {
+      setCreatingSprint(true);
+      setCreateSprintError("");
+      await axiosInstance.post("/api/sprints", {
+        name: newSprintName.trim(),
+        goal: newSprintGoal.trim(),
+        projectId: selectedProject.id,
+      });
+      setNewSprintName("");
+      setNewSprintGoal("");
+      setShowCreateSprint(false);
+      await fetchData();
+    } catch (error: any) {
+      setCreateSprintError(
+        error.response?.data?.message || "Unable to create sprint. Please try again."
+      );
+    } finally {
+      setCreatingSprint(false);
+    }
+  };
+
   const sprintFilteredIssues =
     selectedSprintFilter === "BACKLOG"
       ? issues.filter((issue) => !issue.sprintId)
@@ -455,12 +484,61 @@ const BacklogPage = () => {
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1 sm:space-y-6 sm:pr-2">
         {/* Sprint Time Tracking */}
         <section className="overflow-hidden rounded-md border border-[#DFE1E6] bg-white">
-          <div className="flex items-center gap-2 border-b bg-[#F4F5F7] p-3">
-            <Clock className="h-4 w-4 shrink-0 text-[#0052CC]" />
-            <h2 className="text-sm font-semibold text-[#172B4D]">
-              Sprint logged time
-            </h2>
+          <div className="flex items-center justify-between gap-3 border-b bg-[#F4F5F7] p-3">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 shrink-0 text-[#0052CC]" />
+              <h2 className="text-sm font-semibold text-[#172B4D]">
+                Sprint logged time
+              </h2>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                setShowCreateSprint((prev) => !prev);
+                setCreateSprintError("");
+              }}
+              className="h-8 shrink-0 gap-1.5 px-3 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create Sprint
+            </Button>
           </div>
+
+          {showCreateSprint && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                createSprint();
+              }}
+              className="grid gap-2 border-b border-[#DFE1E6] bg-white p-3 sm:grid-cols-[1fr_1fr_auto]"
+            >
+              <input
+                value={newSprintName}
+                onChange={(event) => setNewSprintName(event.target.value)}
+                placeholder="Sprint name"
+                aria-label="Sprint name"
+                maxLength={100}
+                required
+                className="h-9 min-w-0 rounded-md border border-[#DFE1E6] px-3 text-sm text-[#172B4D] outline-none focus:border-[#4C9AFF] focus:ring-2 focus:ring-[#4C9AFF]/20"
+              />
+              <input
+                value={newSprintGoal}
+                onChange={(event) => setNewSprintGoal(event.target.value)}
+                placeholder="Sprint goal (optional)"
+                aria-label="Sprint goal"
+                maxLength={500}
+                className="h-9 min-w-0 rounded-md border border-[#DFE1E6] px-3 text-sm text-[#172B4D] outline-none focus:border-[#4C9AFF] focus:ring-2 focus:ring-[#4C9AFF]/20"
+              />
+              <Button type="submit" size="sm" disabled={creatingSprint || !newSprintName.trim()} className="h-9">
+                {creatingSprint ? "Creating…" : "Create"}
+              </Button>
+              {createSprintError && (
+                <p role="alert" className="text-xs text-red-700 sm:col-span-3">
+                  {createSprintError}
+                </p>
+              )}
+            </form>
+          )}
 
           {sprintLoadError ? (
             <p className="break-words p-3 text-xs text-red-700">
