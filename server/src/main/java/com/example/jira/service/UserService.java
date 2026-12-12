@@ -445,7 +445,7 @@ public class UserService {
         }
 
         String verificationLink = (frontendUrl != null ? frontendUrl : "http://localhost:3000")
-                + "/profile?verifyEmailToken=" + rawToken;
+                + "/verify-email?token=" + rawToken;
         String htmlBody = "<p>Hello " + escapeHtml(user.getName()) + ",</p>"
                 + "<p>You requested to change your email address to " + escapeHtml(newEmail) + ".</p>"
                 + "<p><a href=\"" + escapeHtml(verificationLink) + "\">Verify your new email address</a></p>"
