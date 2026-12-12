@@ -27,8 +27,8 @@ public class EmailService {
     @Value("${app.email.apps-script-secret:}")
     private String appsScriptSecret;
 
-    public EmailService(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public EmailService() {
+        this.objectMapper = new ObjectMapper();
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(20))
                 .followRedirects(HttpClient.Redirect.NORMAL)
