@@ -78,6 +78,19 @@ public class NotificationService {
         String normRecipient = recipientUserId.trim();
         String normActor = actorUserId != null ? actorUserId.trim() : null;
 
+        // Do not create or deliver notifications for deactivated or missing accounts.
+        if (userRepository != null) {
+            if (!ObjectId.isValid(normRecipient)) {
+                logger.debug("Suppressed notification because recipient ID is invalid");
+                return null;
+            }
+            User recipient = userRepository.findById(new ObjectId(normRecipient)).orElse(null);
+            if (recipient == null || !recipient.isActive()) {
+                logger.debug("Suppressed notification for inactive or missing recipient: {}", normRecipient);
+                return null;
+            }
+        }
+
         // Prevent self‑notifications except for assignment/unblock
         if (normActor != null && normActor.equalsIgnoreCase(normRecipient)
                 && !"ISSUE_ASSIGNED".equalsIgnoreCase(type)
