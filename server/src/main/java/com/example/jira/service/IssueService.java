@@ -620,11 +620,20 @@ public class IssueService {
             throw new IllegalArgumentException("Delete or reassign subtasks before deleting parent");
         }
 
-        if (fileStorageService != null && issue.getAttachments() != null) {
+        if (issue.getAttachments() != null && !issue.getAttachments().isEmpty()) {
+            if (fileStorageService == null) {
+                throw new IllegalStateException(
+                        "Cannot delete issue attachments: file storage service is unavailable");
+            }
+
             for (Attachment attachment : issue.getAttachments()) {
                 try {
                     fileStorageService.deleteAttachment(attachment.getStoredFilename());
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    throw new IllegalStateException(
+                            "Failed to delete attachment '" + attachment.getOriginalFilename()
+                                    + "'. The issue was not deleted. Please retry.",
+                            e);
                 }
             }
         }
