@@ -7,8 +7,6 @@ import java.time.Instant;
 import java.util.Base64;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,23 +18,20 @@ public class PasswordResetService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JavaMailSender mailSender;
+    private final EmailService emailService;
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
-
-    @Value("${spring.mail.username}")
-    private String senderEmail;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JavaMailSender mailSender) {
+            EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.mailSender = mailSender;
+        this.emailService = emailService;
     }
 
     public void sendResetEmail(String email) {
@@ -55,19 +50,16 @@ public class PasswordResetService {
             String resetLink = frontendUrl
                     + "/reset-password?token=" + token;
 
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(senderEmail);
-            message.setTo(user.getEmail());
-            message.setSubject("Jira Clone - Password Reset");
-            message.setText(
-                    "Hello " + user.getName() + ",\n\n"
-                    + "Click the link below to reset your password:\n\n"
-                    + resetLink + "\n\n"
-                    + "This link expires in 15 minutes.\n"
-                    + "If you did not request this, ignore this email."
-            );
+            String htmlBody = "<h2>Jira Clone</h2>"
+                    + "<p>Hello,</p>"
+                    + "<p>Click the link below to reset your password:</p>"
+                    + "<p><a href=\"" + resetLink + "\">Reset Password</a></p>"
+                    + "<p>This link expires in 15 minutes.</p>"
+                    + "<p>If you did not request this, you can ignore this email.</p>";
 
-            mailSender.send(message);
+            if (!emailService.sendEmail(user.getEmail(), "Jira Clone - Password Reset", htmlBody)) {
+                throw new IllegalStateException("Unable to send password reset email");
+            }
         });
     }
 
