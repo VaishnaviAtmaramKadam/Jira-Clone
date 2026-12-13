@@ -12,6 +12,8 @@ export interface AppNotification {
   notificationId?: string;
   recipientUserId: string;
   actorUserId?: string;
+  senderName?: string;
+  senderAvatar?: string | null;
   type: string;
   message: string;
   relatedIssueId?: string;
