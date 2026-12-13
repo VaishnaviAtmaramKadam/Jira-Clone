@@ -3,6 +3,7 @@ package com.example.jira.model;
 import java.time.Instant;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.mapping.Document;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -18,6 +19,11 @@ public class Notification {
     private String message;
     private String relatedIssueId;
     private String projectId;
+
+    @Transient
+    private String senderName;
+    @Transient
+    private String senderAvatar;
 
     @JsonProperty("isRead")
     private boolean isRead = false;
@@ -64,6 +70,11 @@ public class Notification {
     public void setActorUserId(String actorUserId) {
         this.actorUserId = actorUserId;
     }
+
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+    public String getSenderAvatar() { return senderAvatar; }
+    public void setSenderAvatar(String senderAvatar) { this.senderAvatar = senderAvatar; }
 
     public String getType() {
         return type;
