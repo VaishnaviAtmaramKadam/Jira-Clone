@@ -121,6 +121,14 @@ public class NotificationService {
         notification.setRead(false);
 
         Notification saved = notificationRepository.save(notification);
+        // Enrich the live WebSocket payload with the actor's display name and profile avatar.
+        if (userRepository != null && normActor != null && ObjectId.isValid(normActor)) {
+            User actor = userRepository.findById(new ObjectId(normActor)).orElse(null);
+            if (actor != null) {
+                saved.setSenderName(actor.getName());
+                saved.setSenderAvatar(actor.getAvatar());
+            }
+        }
         logger.info("Saved notification [{}] for recipient: {} (actor: {}, type: {})", saved.getId(), normRecipient, normActor, type);
 
         // In‑app/WebSocket delivery
