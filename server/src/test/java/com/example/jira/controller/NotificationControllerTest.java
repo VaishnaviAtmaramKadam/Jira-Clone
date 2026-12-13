@@ -3,6 +3,7 @@ package com.example.jira.controller;
 import com.example.jira.model.Notification;
 import com.example.jira.service.JwtService;
 import com.example.jira.service.NotificationService;
+import com.example.jira.repository.UserRepository;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,9 @@ class NotificationControllerTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private NotificationController notificationController;
 
@@ -37,7 +41,7 @@ class NotificationControllerTest {
 
     @BeforeEach
     void setUp() {
-        notificationController = new NotificationController(notificationService, jwtService);
+        notificationController = new NotificationController(notificationService, jwtService, userRepository);
     }
 
     private void mockAuth() {
@@ -51,7 +55,7 @@ class NotificationControllerTest {
         Notification n = new Notification(userId, "actor-1", "ISSUE_ASSIGNED", "Assigned", "issue-1", "proj-1");
         when(notificationService.getNotificationsForUser(userId)).thenReturn(List.of(n));
 
-        List<Notification> result = notificationController.getNotifications(authHeader);
+        List<Map<String, Object>> result = notificationController.getNotifications(authHeader);
 
         assertNotNull(result);
         assertEquals(1, result.size());
