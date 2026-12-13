@@ -158,34 +158,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
                     String projectIdStr = parts[3];
                     String userIdStr = principal.getName();
-                    ObjectId projectId;
-                    ObjectId userId;
-                    try {
-                        projectId = new ObjectId(projectIdStr);
-                        userId = new ObjectId(userIdStr);
-                    } catch (Exception e) {
+                    if (!ObjectId.isValid(projectIdStr) || !ObjectId.isValid(userIdStr)) {
                         return null;
                     }
-                    Optional<User> optUser = userRepository.findById(userId);
-                    if (optUser.isEmpty() || !optUser.get().isActive()) {
-                        revokeAccessIfPossible(accessor, principal);
-                        return null;
-                    }
-                    User user = optUser.get();
-                    if (!user.getRole().equalsIgnoreCase(principal.getName()) &&
-                            !(principal instanceof StompPrincipal sp && user.getRole().equalsIgnoreCase(sp.getRole()))) {
-                        revokeAccessIfPossible(accessor, principal);
-                        return null;
-                    }
-                    Optional<Project> optProj = projectRepository.findById(projectId);
-                    if (optProj.isEmpty()) {
-                        revokeAccessIfPossible(accessor, principal);
-                        return null;
-                    }
-                    Project project = optProj.get();
-                    boolean isMember = project.getMemberIds().contains(userIdStr) ||
-                            (project.getOwnerId() != null && project.getOwnerId().equalsIgnoreCase(userIdStr));
-                    if (!isMember) {
+                    User user = userRepository.findById(new ObjectId(userIdStr)).orElse(null);
+                    if (user == null || !user.isActive()
+                            || !isUserAuthorizedForProject(user, projectIdStr)) {
                         revokeAccessIfPossible(accessor, principal);
                         return null;
                     }
