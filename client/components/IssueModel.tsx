@@ -118,6 +118,39 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const { user, selectedProject } = useAuth();
 
   const [localIssue, setLocalIssue] = useState<any>(null);
+
+  // Keep the open issue dialog in sync with project WebSocket updates.
+  // Do not overwrite a user's in-progress title/description edit.
+  useEffect(() => {
+    if (!isOpen || !issue?.id || isEditingTitleAndDesc || isSavingEdit) {
+      return;
+    }
+
+    setLocalIssue((current: any) => {
+      if (!current || String(current.id) !== String(issue.id)) {
+        return current;
+      }
+
+      const currentUpdatedAt = current.updatedAt
+        ? new Date(current.updatedAt).getTime()
+        : 0;
+      const incomingUpdatedAt = issue.updatedAt
+        ? new Date(issue.updatedAt).getTime()
+        : 0;
+
+      if (incomingUpdatedAt < currentUpdatedAt) {
+        return current;
+      }
+
+      return { ...current, ...issue };
+    });
+
+    if (issue.updatedAt) {
+      setEditTitle(issue.title || "");
+      setEditDescription(issue.description || "");
+      setEditDueDate(issue.dueDate || "");
+    }
+  }, [issue, isOpen, isEditingTitleAndDesc, isSavingEdit]);
   const [assignee, setAssignee] = useState<any>(null);
   const [commentText, setCommentText] = useState("");
   const [loading, setLoading] = useState(false);
