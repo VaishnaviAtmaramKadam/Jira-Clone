@@ -128,10 +128,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
               filteredNotifications.map((notif) => (
                 <div key={notif.id} className={`group relative flex items-start gap-3 p-3 transition-colors hover:bg-[#F4F5F7] ${!notif.isRead ? "bg-blue-50/50" : ""}`}>
                   <div className="relative mt-0.5 shrink-0">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100">{getNotificationIcon(notif.type)}</div>
+                    {notif.senderAvatar ? (
+                      <img src={notif.senderAvatar} alt={notif.senderName || "Sender"} className="h-8 w-8 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100">{getNotificationIcon(notif.type)}</div>
+                    )}
                     {!notif.isRead && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#0052CC]" />}
                   </div>
                   <div className="min-w-0 flex-1 cursor-pointer" onClick={() => handleNotificationClick(notif)}>
+                    {notif.senderName && <p className="mb-0.5 text-xs font-semibold text-[#172B4D]">{notif.senderName}</p>}
                     <p className={`whitespace-normal break-words text-sm leading-5 ${!notif.isRead ? "font-semibold text-[#172B4D]" : "text-[#42526E]"}`}>{notif.message}</p>
                     <p className="mt-1 text-xs text-[#6B778C]">{formatRelativeTime(notif.createdAt)}</p>
                   </div>
