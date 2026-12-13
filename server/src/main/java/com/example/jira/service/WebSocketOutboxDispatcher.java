@@ -107,6 +107,14 @@ public class WebSocketOutboxDispatcher {
         if (!Objects.equals(event.getRecipientUserId(), notification.getRecipientUserId())) {
             return false;
         }
+        // Preserve sender details captured in the outbox payload for real-time delivery.
+        String senderName = payload.path("senderName").asText(null);
+        String senderAvatar = payload.path("senderAvatar").isNull()
+                ? null : payload.path("senderAvatar").asText(null);
+        if (senderName != null && !senderName.isBlank()) {
+            notification.setSenderName(senderName);
+        }
+        notification.setSenderAvatar(senderAvatar);
         return broadcastService.trySendNotification(event.getRecipientUserId(), notification);
     }
 }
