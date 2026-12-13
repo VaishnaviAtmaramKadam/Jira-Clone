@@ -2,6 +2,10 @@ package com.example.jira.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.HashMap;
+
+import org.bson.types.ObjectId;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import com.example.jira.model.Notification;
 import com.example.jira.service.JwtService;
 import com.example.jira.service.NotificationService;
+import com.example.jira.repository.UserRepository;
+import com.example.jira.model.User;
 
 @CrossOrigin(origins = "*")
 @RestController
@@ -18,10 +24,12 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public NotificationController(NotificationService notificationService, JwtService jwtService) {
+    public NotificationController(NotificationService notificationService, JwtService jwtService, UserRepository userRepository) {
         this.notificationService = notificationService;
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     // =========================
@@ -49,10 +57,37 @@ public class NotificationController {
     // GET NOTIFICATIONS
     // =========================
     @GetMapping
-    public List<Notification> getNotifications(
+    public List<Map<String, Object>> getNotifications(
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String userId = authenticateAndExtractUserId(authHeader);
-        return notificationService.getNotificationsForUser(userId);
+        List<Map<String, Object>> response = new ArrayList<>();
+        for (Notification notification : notificationService.getNotificationsForUser(userId)) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", notification.getId());
+            item.put("notificationId", notification.getNotificationId());
+            item.put("recipientUserId", notification.getRecipientUserId());
+            item.put("actorUserId", notification.getActorUserId());
+            item.put("type", notification.getType());
+            item.put("message", notification.getMessage());
+            item.put("relatedIssueId", notification.getRelatedIssueId());
+            item.put("projectId", notification.getProjectId());
+            item.put("isRead", notification.isRead());
+            item.put("createdAt", notification.getCreatedAt());
+            String senderName = "Jira System";
+            String senderAvatar = null;
+            String actorId = notification.getActorUserId();
+            if (actorId != null && ObjectId.isValid(actorId)) {
+                User sender = userRepository.findById(new ObjectId(actorId)).orElse(null);
+                if (sender != null) {
+                    senderName = sender.getName() != null && !sender.getName().isBlank() ? sender.getName() : "Team member";
+                    senderAvatar = sender.getAvatar();
+                }
+            }
+            item.put("senderName", senderName);
+            item.put("senderAvatar", senderAvatar);
+            response.add(item);
+        }
+        return response;
     }
 
     // =========================
