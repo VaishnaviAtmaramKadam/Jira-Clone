@@ -191,11 +191,16 @@ export default function NotificationsPage() {
                 onClick={() => handleNotificationClick(notif)}
                 className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 shadow-sm">
-                  {getNotificationIcon(notif.type)}
-                </div>
+                {notif.senderAvatar ? (
+                  <img src={notif.senderAvatar} alt={notif.senderName || "Sender"} className="h-9 w-9 shrink-0 rounded-full object-cover shadow-sm" />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 shadow-sm">
+                    {getNotificationIcon(notif.type)}
+                  </div>
+                )}
 
                 <div className="min-w-0 flex-1">
+                  {notif.senderName && <p className="mb-1 text-xs font-semibold text-[#172B4D]">{notif.senderName}</p>}
                   <div className="flex min-w-0 items-start gap-2">
                     <p
                       className={`min-w-0 flex-1 break-words text-sm leading-relaxed ${
