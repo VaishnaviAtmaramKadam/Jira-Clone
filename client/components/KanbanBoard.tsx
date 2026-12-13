@@ -249,53 +249,67 @@ const KanbanBoard = ({
     };
   }, [searchParams, issues]);
 
-  // WebSocket issue events
+  // WebSocket issue events. Normalize IDs and re-fetch the authoritative
+  // issue after updates so every connected client receives the committed state.
   const handleIssueEvent = useCallback(
     (event: WebSocketEventPayload) => {
       const { eventType, payload } = event;
-
       if (!payload) return;
 
-      if (eventType === "ISSUE_CREATED") {
-        setIssues((prev) => {
-          if (prev.some((i) => i.id === payload.id)) {
-            return prev.map((i) =>
-              i.id === payload.id
-                ? { ...i, ...payload }
-                : i
-            );
-          }
+      const issueId = String(payload.id ?? payload.issueId ?? "");
+      if (!issueId) return;
 
-          return [...prev, payload];
+      if (eventType === "ISSUE_DELETED") {
+        setIssues((prev) =>
+          prev.filter((item) => String(item.id) !== issueId)
+        );
+        setSelectedIssue((prev: any) =>
+          prev && String(prev.id) === issueId ? null : prev
+        );
+        return;
+      }
+
+      const applyIssue = (freshIssue: any) => {
+        if (!freshIssue?.id) return;
+        setIssues((prev) => {
+          const exists = prev.some(
+            (item) => String(item.id) === String(freshIssue.id)
+          );
+          return exists
+            ? prev.map((item) =>
+                String(item.id) === String(freshIssue.id)
+                  ? { ...item, ...freshIssue }
+                  : item
+              )
+            : [...prev, freshIssue];
         });
-      } else if (
+        setSelectedIssue((prev: any) =>
+          prev && String(prev.id) === String(freshIssue.id)
+            ? { ...prev, ...freshIssue }
+            : prev
+        );
+      };
+
+      if (
+        eventType === "ISSUE_CREATED" ||
         eventType === "ISSUE_UPDATED" ||
         eventType === "ISSUE_STATUS_CHANGED"
       ) {
-        setIssues((prev) =>
-          prev.map((i) =>
-            i.id === payload.id
-              ? { ...i, ...payload }
-              : i
-          )
-        );
+        if (eventType === "ISSUE_CREATED") {
+          applyIssue(payload);
+          return;
+        }
 
-        setSelectedIssue((prev: any) =>
-          prev?.id === payload.id
-            ? { ...prev, ...payload }
-            : prev
-        );
-      } else if (eventType === "ISSUE_DELETED") {
-        const deletedId =
-          payload.id || payload.issueId;
-
-        setIssues((prev) =>
-          prev.filter((i) => i.id !== deletedId)
-        );
-
-        setSelectedIssue((prev: any) =>
-          prev?.id === deletedId ? null : prev
-        );
+        void axiosInstance
+          .get(`/api/issues/${encodeURIComponent(issueId)}`)
+          .then((response) => applyIssue(response.data))
+          .catch((error) => {
+            console.error(
+              "[WebSocket] Failed to refresh issue after event; applying event payload",
+              error
+            );
+            applyIssue(payload);
+          });
       }
     },
     []
