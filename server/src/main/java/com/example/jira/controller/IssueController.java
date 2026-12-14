@@ -182,17 +182,37 @@ public class IssueController {
     // =========================
     // GET ISSUES BY PROJECT
     // =========================
+    private Issue filterAttachmentVisibility(Issue issue, String actorId) {
+        if (issue == null) {
+            return null;
+        }
+        try {
+            issue.setAttachments(issueService.getAttachments(issue.getId(), actorId));
+        } catch (SecurityException ex) {
+            issue.setAttachments(Collections.emptyList());
+        }
+        return issue;
+    }
+
     @GetMapping("/project/{projectId}")
-    public List<Issue> getIssuesByProject(@PathVariable String projectId) {
-        return issueService.getIssuesByProject(projectId);
+    public List<Issue> getIssuesByProject(
+            @PathVariable String projectId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        String actorId = requireActorId(authHeader);
+        return issueService.getIssuesByProject(projectId).stream()
+                .map(issue -> filterAttachmentVisibility(issue, actorId))
+                .toList();
     }
 
     // =========================
     // GET ISSUE BY ID
     // =========================
     @GetMapping("/{id}")
-    public Issue getIssueById(@PathVariable String id) {
-        return issueService.getIssueById(id);
+    public Issue getIssueById(
+            @PathVariable String id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        String actorId = requireActorId(authHeader);
+        return filterAttachmentVisibility(issueService.getIssueById(id), actorId);
     }
 
     // =========================
