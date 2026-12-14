@@ -703,6 +703,72 @@ public class IssueService {
         return false;
     }
 
+    private boolean isProjectAttachmentManagerOrMember(String actorId, Issue issue, Project project) {
+        if (actorId == null || actorId.isBlank()) return false;
+
+        User actor = userRepository != null && ObjectId.isValid(actorId)
+                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
+
+        if (actor != null && "ADMIN".equalsIgnoreCase(actor.getRole())) return true;
+
+        String actorEmail = actor != null && actor.getEmail() != null
+                ? actor.getEmail().trim() : "";
+
+        if (project == null) return false;
+
+        boolean isOwner = project.getOwnerId() != null
+                && (project.getOwnerId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty()
+                && project.getOwnerId().equalsIgnoreCase(actorEmail)));
+        if (isOwner) return true;
+
+        return project.getMemberIds() != null && project.getMemberIds().stream()
+                .anyMatch(memberId -> memberId != null
+                        && (memberId.equalsIgnoreCase(actorId)
+                        || (!actorEmail.isEmpty()
+                        && memberId.equalsIgnoreCase(actorEmail))));
+    }
+
+    private boolean isAttachmentUploader(String actorId, Attachment attachment) {
+        if (actorId == null || actorId.isBlank() || attachment == null
+                || attachment.getUploaderId() == null) return false;
+
+        if (attachment.getUploaderId().equalsIgnoreCase(actorId)) return true;
+
+        User actor = userRepository != null && ObjectId.isValid(actorId)
+                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
+        return actor != null && actor.getEmail() != null
+                && attachment.getUploaderId().equalsIgnoreCase(actor.getEmail().trim());
+    }
+
+    private boolean isAttachmentUploadAuthorized(String actorId, Issue issue, Project project) {
+        if (isProjectAttachmentManagerOrMember(actorId, issue, project)) return true;
+        if (actorId == null || actorId.isBlank() || issue == null
+                || issue.getAssigneeId() == null) return false;
+
+        if (issue.getAssigneeId().equalsIgnoreCase(actorId)) return true;
+        User actor = userRepository != null && ObjectId.isValid(actorId)
+                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
+        return actor != null && actor.getEmail() != null
+                && issue.getAssigneeId().equalsIgnoreCase(actor.getEmail().trim());
+    }
+
+    private boolean canAccessAttachment(String actorId, Issue issue, Project project,
+            Attachment attachment) {
+        return isProjectAttachmentManagerOrMember(actorId, issue, project)
+                || (isIssueAssignee(actorId, issue) && isAttachmentUploader(actorId, attachment));
+    }
+
+    private boolean isIssueAssignee(String actorId, Issue issue) {
+        if (actorId == null || actorId.isBlank() || issue == null
+                || issue.getAssigneeId() == null) return false;
+        if (issue.getAssigneeId().equalsIgnoreCase(actorId)) return true;
+        User actor = userRepository != null && ObjectId.isValid(actorId)
+                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
+        return actor != null && actor.getEmail() != null
+                && issue.getAssigneeId().equalsIgnoreCase(actor.getEmail().trim());
+    }
+
     private boolean isTimeLogModifierAuthorized(
             String actorId, Issue issue, Project project) {
         if (actorId == null || actorId.isBlank() || issue == null) return false;
@@ -1240,8 +1306,8 @@ public class IssueService {
         Issue issue = getIssue(issueId);
         Project project = getProject(issue.getProjectId());
 
-        if (!isAuthorized(actorId, issue, project)) {
-            throw new SecurityException("Forbidden: insufficient permissions to add attachment");
+        if (!isAttachmentUploadAuthorized(actorId, issue, project)) {
+            throw new SecurityException("Forbidden: only project members, project managers, admins, or the issue assignee can add attachments");
         }
 
         if (fileStorageService == null) {
@@ -1294,11 +1360,17 @@ public class IssueService {
         Issue issue = getIssue(issueId);
         Project project = getProject(issue.getProjectId());
 
-        if (!isAuthorized(actorId, issue, project)) {
-            throw new SecurityException("Forbidden: insufficient permissions to view attachments");
+        if (isProjectAttachmentManagerOrMember(actorId, issue, project)) {
+            return issue.getAttachments();
         }
 
-        return issue.getAttachments();
+        if (isIssueAssignee(actorId, issue)) {
+            return issue.getAttachments().stream()
+                    .filter(attachment -> isAttachmentUploader(actorId, attachment))
+                    .toList();
+        }
+
+        throw new SecurityException("Forbidden: insufficient permissions to view attachments");
     }
 
     public AttachmentDownloadResult getAttachmentResource(
@@ -1314,10 +1386,6 @@ public class IssueService {
         Issue issue = getIssue(issueId);
         Project project = getProject(issue.getProjectId());
 
-        if (!isAuthorized(actorId, issue, project)) {
-            throw new SecurityException("Forbidden: insufficient permissions to download attachment");
-        }
-
         Attachment found = null;
 
         for (Attachment attachment : issue.getAttachments()) {
@@ -1329,6 +1397,10 @@ public class IssueService {
 
         if (found == null) {
             throw new IllegalArgumentException("Attachment not found: " + attachmentId);
+        }
+
+        if (!canAccessAttachment(actorId, issue, project, found)) {
+            throw new SecurityException("Forbidden: only project members can access all attachments; a non-member assignee can access only files they uploaded");
         }
 
         if (fileStorageService == null) {
@@ -1350,10 +1422,6 @@ public class IssueService {
 
         Issue issue = getIssue(issueId);
         Project project = getProject(issue.getProjectId());
-          if (!isAuthorized(actorId, issue, project)) {
-              throw new SecurityException("Forbidden: no access to this project");
-          }
-
         Attachment found = null;
 
         for (Attachment attachment : issue.getAttachments()) {
@@ -1365,6 +1433,10 @@ public class IssueService {
 
         if (found == null) {
             throw new IllegalArgumentException("Attachment not found: " + attachmentId);
+        }
+
+        if (!canAccessAttachment(actorId, issue, project, found)) {
+            throw new SecurityException("Forbidden: a non-member assignee can delete only attachments they uploaded");
         }
 
         User actor = userRepository != null && ObjectId.isValid(actorId)
