@@ -720,7 +720,11 @@ public class IssueService {
                 && (project.getOwnerId().equalsIgnoreCase(actorId)
                 || (!actorEmail.isEmpty()
                 && project.getOwnerId().equalsIgnoreCase(actorEmail)));
-        if (isOwner) return true;
+        boolean isProjectManager = project.getProjectManagerId() != null
+                && (project.getProjectManagerId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty()
+                && project.getProjectManagerId().equalsIgnoreCase(actorEmail)));
+        if (isOwner || isProjectManager) return true;
 
         return project.getMemberIds() != null && project.getMemberIds().stream()
                 .anyMatch(memberId -> memberId != null
@@ -1437,34 +1441,6 @@ public class IssueService {
 
         if (!canAccessAttachment(actorId, issue, project, found)) {
             throw new SecurityException("Forbidden: a non-member assignee can delete only attachments they uploaded");
-        }
-
-        User actor = userRepository != null && ObjectId.isValid(actorId)
-                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
-
-        String actorEmail = actor != null && actor.getEmail() != null
-                ? actor.getEmail().trim() : "";
-
-        boolean isAdmin = actor != null && "ADMIN".equalsIgnoreCase(actor.getRole());
-
-        boolean isOwner = project != null && project.getOwnerId() != null
-                && (project.getOwnerId().equalsIgnoreCase(actorId)
-                || (!actorEmail.isEmpty()
-                && project.getOwnerId().equalsIgnoreCase(actorEmail)));
-
-        boolean isAssignee = issue.getAssigneeId() != null
-                && (issue.getAssigneeId().equalsIgnoreCase(actorId)
-                || (!actorEmail.isEmpty()
-                && issue.getAssigneeId().equalsIgnoreCase(actorEmail)));
-
-        boolean isUploader = found.getUploaderId() != null
-                && (found.getUploaderId().equalsIgnoreCase(actorId)
-                || (!actorEmail.isEmpty()
-                && found.getUploaderId().equalsIgnoreCase(actorEmail)));
-
-        if (!isAdmin && !isOwner && !isAssignee && !isUploader) {
-            throw new SecurityException(
-                    "Forbidden: only the uploader, issue assignee, project manager, or admin can delete this attachment");
         }
 
         if (fileStorageService != null) {
