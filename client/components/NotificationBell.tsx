@@ -91,7 +91,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
       </button>
 
       {isOpen && createPortal((
-        <div className="fixed inset-x-2 top-16 z-[100] flex max-h-[calc(100dvh-5rem)] w-auto max-w-none flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl sm:inset-x-auto sm:right-2 sm:top-16 sm:max-h-[calc(100dvh-5rem)] sm:w-[min(26rem,calc(100vw-1rem))] sm:max-w-[calc(100vw-1rem)]">
+        <div style={{ position: "fixed", top: "4rem", right: "16px", left: "auto", width: "min(26rem, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", boxSizing: "border-box" }} className="z-[100] flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DFE1E6] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="text-sm font-semibold text-[#172B4D]">Notifications</h3>
