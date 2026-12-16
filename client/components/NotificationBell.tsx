@@ -90,7 +90,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
       </button>
 
       {isOpen && (
-        <div className="fixed left-2 right-2 top-16 z-[100] flex max-h-[min(80dvh,640px)] w-auto max-w-none flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:max-h-[min(80vh,640px)] sm:w-[min(26rem,calc(100vw-1.5rem))] sm:max-w-[calc(100vw-1.5rem)]">
+        <div className="fixed left-2 right-2 top-16 z-[100] flex max-h-[calc(100dvh-5rem)] w-auto max-w-none flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:max-h-[calc(100dvh-5rem)] sm:w-[min(26rem,calc(100vw-1.5rem))] sm:max-w-[calc(100vw-1.5rem)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DFE1E6] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="text-sm font-semibold text-[#172B4D]">Notifications</h3>
@@ -117,7 +117,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
             </button>
           </div>
 
-          <div className="min-h-0 max-h-[min(65vh,480px)] flex-1 divide-y divide-[#F4F5F7] overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 divide-y divide-[#F4F5F7] overflow-y-auto overscroll-contain">
             {loading && notifications.length === 0 ? (
               <div className="py-8 text-center text-sm text-[#6B778C]">Loading notifications…</div>
             ) : filteredNotifications.length === 0 ? (
