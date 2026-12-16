@@ -146,7 +146,7 @@ const Sidebar = () => {
         ref={sidebarRef}
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r bg-[#F4F5F7] text-[#42526E] transition-all duration-300 ease-in-out
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
-        md:sticky md:top-0 md:z-auto md:translate-x-0 md:shrink-0
+        md:sticky md:top-0 md:z-auto md:translate-x-0 md:shrink-0 overscroll-contain [touch-action:pan-y]
         ${isCollapsed ? "md:w-20" : "md:w-64"}`}
       >
         {/* Header */}
@@ -257,7 +257,7 @@ const Sidebar = () => {
         )}
 
         {/* Navigation Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [touch-action:pan-y] px-2 py-4">
           {/* Search */}
           {showLabels && (
             <form
