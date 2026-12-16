@@ -120,6 +120,29 @@ const KanbanBoard = ({
     setIsMounted(true);
   }, []);
 
+  // Home key returns the page to the top without adding a floating control.
+  useEffect(() => {
+    const handleHomeKey = (event: KeyboardEvent) => {
+      if (event.key !== "Home" || event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const target = event.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (
+        tagName === "input" ||
+        tagName === "textarea" ||
+        tagName === "select" ||
+        target?.isContentEditable
+      ) return;
+
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.documentElement.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.addEventListener("keydown", handleHomeKey);
+    return () => window.removeEventListener("keydown", handleHomeKey);
+  }, []);
+
   // Open issue
   const handleIssueClick = (issue: any) => {
     if (!issue?.id) return;
