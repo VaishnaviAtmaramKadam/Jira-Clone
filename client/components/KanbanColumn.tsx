@@ -16,7 +16,7 @@ const KanbanColumn = ({ column, issues, onIssueClick }: any) => {
 
   return (
     <div
-      className={`flex h-full max-h-full w-full flex-col rounded-lg border p-2 sm:p-3 ${
+      className={`flex w-full flex-col rounded-lg border p-2 sm:p-3 ${
         isOver
           ? "border-blue-300 bg-blue-50"
           : "border-transparent bg-[#F4F5F7]"
@@ -34,7 +34,7 @@ const KanbanColumn = ({ column, issues, onIssueClick }: any) => {
       {/* Droppable Issue List */}
       <div
         ref={setNodeRef}
-        className="min-h-[100px] flex-1 space-y-2 overflow-y-auto overscroll-y-contain"
+        className="min-h-[100px] space-y-2"
       >
         <SortableContext
           items={issues.map((i: any) => i.id)}
