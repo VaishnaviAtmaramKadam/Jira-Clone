@@ -706,7 +706,7 @@ const KanbanBoard = ({
           </div>
         ) : (
           <div
-            className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 touch-auto"
+            className="flex w-max min-w-full min-h-0 min-w-0 flex-1 items-start gap-3 pb-4 [touch-action:pan-x_pan-y]"
             onWheel={(event) => {
               // Let vertical wheel gestures scroll the whole page even when the
               // pointer is over a Kanban card/column. Keep horizontal gestures
