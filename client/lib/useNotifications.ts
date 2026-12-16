@@ -42,8 +42,18 @@ export const useNotifications = () => {
       }
     };
 
+    const handleNotificationDeleted = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string }>).detail;
+      if (!detail?.id) return;
+      setNotifications((prev) => prev.filter((n) => n.id !== detail.id));
+    };
+
     window.addEventListener("jira-notification-read", handleNotificationRead);
-    return () => window.removeEventListener("jira-notification-read", handleNotificationRead);
+    window.addEventListener("jira-notification-deleted", handleNotificationDeleted);
+    return () => {
+      window.removeEventListener("jira-notification-read", handleNotificationRead);
+      window.removeEventListener("jira-notification-deleted", handleNotificationDeleted);
+    };
   }, []);
 
   // 1. Fetch notifications
@@ -119,21 +129,22 @@ export const useNotifications = () => {
     async (id: string) => {
       if (!id) return;
       try {
-        const target = notifications.find((n) => n.id === id);
-        // Optimistic remove
-        setNotifications((prev) => prev.filter((n) => n.id !== id));
-        if (target && !target.isRead) {
-          setUnreadCount((prev) => Math.max(0, prev - 1));
-        }
-
         await axiosInstance.delete(`/api/notifications/${id}`);
+
+        // Remove the deleted item from every mounted notification hook instance.
+        window.dispatchEvent(
+          new CustomEvent("jira-notification-deleted", { detail: { id } })
+        );
+
+        // Always trust the backend count instead of decrementing a possibly stale local value.
+        await fetchUnreadCount();
       } catch (err) {
         console.error(`[Notifications] Failed to delete ${id}`, err);
         fetchNotifications();
         fetchUnreadCount();
       }
     },
-    [notifications, fetchNotifications, fetchUnreadCount]
+    [fetchNotifications, fetchUnreadCount]
   );
 
   // Initial load
