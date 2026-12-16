@@ -81,7 +81,7 @@ export const useNotifications = () => {
       fetchUnreadCount();
       fetchNotifications();
     }
-  }, [fetchUnreadCount, fetchNotifications]);
+  }, [notifications, fetchUnreadCount, fetchNotifications]);
 
   // 4. Mark all as read
   const markAllAsRead = useCallback(async () => {
