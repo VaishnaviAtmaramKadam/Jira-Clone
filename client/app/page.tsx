@@ -70,7 +70,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 md:p-6">
+    <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden p-3 pb-6 sm:p-4 sm:pb-8 md:p-6">
       {/* Page Header */}
       <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-6 sm:gap-4">
 
@@ -210,7 +210,7 @@ export default function Home() {
       </div>
 
       {/* Kanban Board */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
+      <div className="min-h-[60vh] min-w-0 flex-1 overflow-x-auto overflow-y-visible">
         <Suspense fallback={<div className="p-4 text-sm">Loading board...</div>}>
           <KanbanBoard
             onlyMyIssues={onlyMyIssues}
