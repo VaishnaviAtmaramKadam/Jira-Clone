@@ -86,12 +86,12 @@ export default function Home() {
         </div>
 
         {/* Title and Actions */}
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-xl font-semibold text-[#172B4D] sm:text-2xl">
+        <div className="flex min-w-0 flex-row items-center justify-between gap-2 sm:gap-3">
+          <h1 className="min-w-0 truncate text-xl font-semibold text-[#172B4D] sm:text-2xl">
             Kanban Board
           </h1>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -126,7 +126,7 @@ export default function Home() {
               </Button>
 
               {showMenu && (
-                <div className="absolute right-0 z-50 mt-1 w-48 rounded-md border border-[#DFE1E6] bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5">
+                <div className="absolute right-0 z-[100] mt-1 w-48 max-w-[calc(100vw-1.5rem)] rounded-md border border-[#DFE1E6] bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5">
                   <button
                     onClick={() => {
                       setShowMenu(false);
