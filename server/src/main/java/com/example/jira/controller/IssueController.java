@@ -379,7 +379,8 @@ public class IssueController {
             @RequestParam("file") MultipartFile file,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        return issueService.addAttachment(id, file, actorId);
+        Issue updated = issueService.addAttachment(id, file, actorId);
+        return filterAttachmentVisibility(updated, actorId);
     }
 
     @GetMapping("/{id}/attachments")
@@ -426,6 +427,7 @@ public class IssueController {
             @PathVariable String attachmentId,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        return issueService.deleteAttachment(id, attachmentId, actorId);
+        Issue updated = issueService.deleteAttachment(id, attachmentId, actorId);
+        return filterAttachmentVisibility(updated, actorId);
     }
 }
