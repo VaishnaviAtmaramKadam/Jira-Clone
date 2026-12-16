@@ -135,7 +135,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 divide-y divide-[#F4F5F7] overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 divide-y divide-[#F4F5F7] overflow-y-auto overscroll-contain [touch-action:pan-y]">
             {loading && notifications.length === 0 ? (
               <div className="py-8 text-center text-sm text-[#6B778C]">Loading notifications…</div>
             ) : filteredNotifications.length === 0 ? (
