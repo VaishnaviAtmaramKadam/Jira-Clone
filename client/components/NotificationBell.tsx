@@ -36,10 +36,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
+  const dropdownPanelRef = useRef<HTMLDivElement>(null);
+  const [panelPosition, setPanelPosition] = useState({ top: 64, left: 16, width: 350 });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
+        dropdownPanelRef.current && !dropdownPanelRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
@@ -76,7 +82,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
     <div className={`relative ${className || ""}`} ref={dropdownRef}>
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        ref={bellButtonRef}
+        onClick={() => {
+          if (!isOpen && bellButtonRef.current) {
+            const rect = bellButtonRef.current.getBoundingClientRect();
+            const margin = 12;
+            const width = Math.min(350, window.innerWidth - margin * 2);
+            const left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin);
+            const top = Math.min(rect.bottom + 8, window.innerHeight - 220);
+            setPanelPosition({ top, left, width });
+          }
+          setIsOpen((prev) => !prev);
+        }}
         className="relative flex h-8 w-8 items-center justify-center rounded-md text-[#42526E] hover:bg-[#EBECF0] hover:text-[#172B4D] transition-colors"
         aria-label="Notifications"
         title="Notifications"
@@ -91,7 +108,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
       </button>
 
       {isOpen && createPortal((
-        <div style={{ position: "fixed", top: "4rem", right: "16px", left: "auto", width: "min(26rem, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", boxSizing: "border-box" }} className="z-[100] flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl">
+        <div ref={dropdownPanelRef} style={{ position: "fixed", top: panelPosition.top, left: panelPosition.left, width: panelPosition.width, maxWidth: "calc(100vw - 24px)", maxHeight: `calc(100dvh - ${panelPosition.top + 12}px)`, boxSizing: "border-box" }} className="z-[100] flex flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DFE1E6] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="text-sm font-semibold text-[#172B4D]">Notifications</h3>
