@@ -90,7 +90,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-10 z-[100] flex max-h-[min(80vh,640px)] w-[min(26rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl">
+        <div className="fixed left-2 right-2 top-16 z-[100] flex max-h-[min(80dvh,640px)] w-auto max-w-none flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:max-h-[min(80vh,640px)] sm:w-[min(26rem,calc(100vw-1.5rem))] sm:max-w-[calc(100vw-1.5rem)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DFE1E6] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="text-sm font-semibold text-[#172B4D]">Notifications</h3>
