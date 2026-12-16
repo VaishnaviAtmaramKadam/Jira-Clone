@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "./ui/input";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -47,6 +47,25 @@ const Sidebar = () => {
 
   // Mobile sidebar state
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+
+  // Collapse the expanded desktop sidebar when the user interacts outside it.
+  useEffect(() => {
+    if (isCollapsed || isMobileOpen) return;
+
+    const handleOutsidePointer = (event: PointerEvent) => {
+      if (
+        window.matchMedia("(min-width: 768px)").matches &&
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target as Node)
+      ) {
+        setIsCollapsed(true);
+      }
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
+  }, [isCollapsed, isMobileOpen]);
 
   // Fetch projects
   useEffect(() => {
@@ -124,6 +143,7 @@ const Sidebar = () => {
 
       {/* Sidebar */}
       <div
+        ref={sidebarRef}
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r bg-[#F4F5F7] text-[#42526E] transition-all duration-300 ease-in-out
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         md:sticky md:top-0 md:z-auto md:translate-x-0 md:shrink-0
