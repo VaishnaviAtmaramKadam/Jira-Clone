@@ -1467,7 +1467,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
             Details, subtasks, dependencies, and time tracking for {localIssue?.key || "issue"}
           </DialogDescription>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center justify-end gap-2 shrink-0 sm:w-auto">
             {/* Edit Issue Button */}
             <Button
               variant="outline"
@@ -1519,7 +1519,7 @@ const IssueModel: React.FC<IssueModelProps> = ({
               </Button>
 
               {isMoreMenuOpen && (
-                <div className="absolute right-0 mt-1 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 z-50 border border-[#DFE1E6]">
+                <div className="absolute right-0 left-auto mt-1 w-48 max-w-[calc(100vw-2rem)] rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 z-[100] border border-[#DFE1E6]">
                   <button
                     onClick={() => {
                       setIsMoreMenuOpen(false);
