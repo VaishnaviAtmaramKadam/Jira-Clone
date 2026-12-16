@@ -29,6 +29,23 @@ export const useNotifications = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const processedNotifIdsRef = useRef<Set<string>>(new Set());
 
+  // Keep separate hook instances (sidebar and dropdown) synchronized immediately.
+  useEffect(() => {
+    const handleNotificationRead = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string; wasUnread: boolean }>).detail;
+      if (!detail?.id) return;
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === detail.id ? { ...n, isRead: true } : n))
+      );
+      if (detail.wasUnread) {
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
+    };
+
+    window.addEventListener("jira-notification-read", handleNotificationRead);
+    return () => window.removeEventListener("jira-notification-read", handleNotificationRead);
+  }, []);
+
   // 1. Fetch notifications
   const fetchNotifications = useCallback(async () => {
     if (!user?.id) return;
@@ -65,14 +82,13 @@ export const useNotifications = () => {
   const markAsRead = useCallback(async (id: string) => {
     if (!id) return;
     try {
-      // Optimistic update
+      // Broadcast an optimistic update so every bell/sidebar hook instance updates immediately.
       const target = notifications.find((n) => n.id === id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      window.dispatchEvent(
+        new CustomEvent("jira-notification-read", {
+          detail: { id, wasUnread: Boolean(target && !target.isRead) },
+        })
       );
-      if (target && !target.isRead) {
-        setUnreadCount((prev) => Math.max(0, prev - 1));
-      }
 
       await axiosInstance.put(`/api/notifications/${id}/read`);
     } catch (err) {
