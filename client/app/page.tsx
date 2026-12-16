@@ -210,7 +210,7 @@ export default function Home() {
       </div>
 
       {/* Kanban Board */}
-      <div className="min-h-[60vh] min-w-0 flex-1 overflow-x-auto overflow-y-visible">
+      <div className="min-h-[60vh] min-w-0 flex-1 overflow-x-auto overflow-y-visible overscroll-x-contain [touch-action:pan-x_pan-y]">
         <Suspense fallback={<div className="p-4 text-sm">Loading board...</div>}>
           <KanbanBoard
             onlyMyIssues={onlyMyIssues}
