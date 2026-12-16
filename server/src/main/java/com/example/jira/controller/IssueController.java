@@ -194,21 +194,75 @@ public class IssueController {
         return issue;
     }
 
+    /*
+     * Project issue lists already contain the issue and project IDs. Resolve the
+     * project and actor once, then apply the same attachment visibility rules in
+     * memory instead of reloading the issue, project and actor for every card.
+     */
+    private List<Issue> filterProjectIssueAttachments(
+            List<Issue> issues, String projectId, String actorId) {
+        if (issues == null || issues.isEmpty()) {
+            return issues == null ? Collections.emptyList() : issues;
+        }
+        if (projectRepository == null || userRepository == null || !ObjectId.isValid(projectId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Attachment authorization is unavailable");
+        }
+
+        Project project = projectRepository.findById(new ObjectId(projectId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
+        User actor = userRepository.findById(new ObjectId(actorId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Active user required"));
+
+        String actorEmail = actor.getEmail() != null ? actor.getEmail().trim() : "";
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(actor.getRole());
+        boolean isOwner = matchesActor(project.getOwnerId(), actorId, actorEmail);
+        boolean isProjectManager = matchesActor(project.getProjectManagerId(), actorId, actorEmail);
+        boolean isMember = project.getMemberIds() != null && project.getMemberIds().stream()
+                .anyMatch(memberId -> matchesActor(memberId, actorId, actorEmail));
+        boolean canSeeAllAttachments = isAdmin || isOwner || isProjectManager || isMember;
+
+        for (Issue issue : issues) {
+            if (issue == null) continue;
+            List<Attachment> attachments = issue.getAttachments();
+            if (attachments == null) {
+                issue.setAttachments(Collections.emptyList());
+                continue;
+            }
+
+            if (canSeeAllAttachments) continue;
+
+            boolean isAssignee = matchesActor(issue.getAssigneeId(), actorId, actorEmail);
+            if (!isAssignee) {
+                issue.setAttachments(Collections.emptyList());
+                continue;
+            }
+
+            issue.setAttachments(attachments.stream()
+                    .filter(attachment -> attachment != null
+                            && matchesActor(attachment.getUploaderId(), actorId, actorEmail))
+                    .toList());
+        }
+        return issues;
+    }
+
+    private boolean matchesActor(String value, String actorId, String actorEmail) {
+        return value != null && (value.equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty() && value.equalsIgnoreCase(actorEmail)));
+    }
+
     @GetMapping("/project/{projectId}")
     public List<Issue> getIssuesByProject(
             @PathVariable String projectId,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
-        return issueService.getIssuesByProject(projectId).stream()
-                .map(issue -> filterAttachmentVisibility(issue, actorId))
-                .toList();
+        List<Issue> issues = issueService.getIssuesByProject(projectId);
+        return filterProjectIssueAttachments(issues, projectId, actorId);
     }
 
     // =========================
     // GET ISSUE BY ID
     // =========================
-    @GetMapping("/{id}")
-    public Issue getIssueById(
+    @GetMapping("/{id}")    public Issue getIssueById(
             @PathVariable String id,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String actorId = requireActorId(authHeader);
