@@ -705,7 +705,18 @@ const KanbanBoard = ({
             Loading board...
           </div>
         ) : (
-          <div className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 touch-pan-x">
+          <div
+            className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 touch-auto"
+            onWheel={(event) => {
+              // Let vertical wheel gestures scroll the whole page even when the
+              // pointer is over a Kanban card/column. Keep horizontal gestures
+              // available for moving across status columns.
+              if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+                event.preventDefault();
+                window.scrollBy({ top: event.deltaY, behavior: "auto" });
+              }
+            }}
+          >
 
             {STATUS_COLUMNS.map((column) => {
               const columnIssues = augmentedIssues
