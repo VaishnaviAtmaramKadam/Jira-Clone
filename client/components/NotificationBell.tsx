@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -89,7 +90,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
         )}
       </button>
 
-      {isOpen && (
+      {isOpen && createPortal((
         <div className="fixed inset-x-2 top-16 z-[100] flex max-h-[calc(100dvh-5rem)] w-auto max-w-none flex-col overflow-hidden rounded-lg border border-[#DFE1E6] bg-white shadow-xl sm:inset-x-auto sm:right-2 sm:top-16 sm:max-h-[calc(100dvh-5rem)] sm:w-[min(26rem,calc(100vw-1rem))] sm:max-w-[calc(100vw-1rem)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DFE1E6] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
@@ -162,7 +163,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
             </button>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 };
