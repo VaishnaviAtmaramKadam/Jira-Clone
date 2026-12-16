@@ -361,7 +361,7 @@ const BacklogPage = () => {
   }
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 lg:p-6">
+    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 lg:p-6 md:h-auto md:min-h-screen">
       {/* Breadcrumb and Header */}
       <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-6 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-xs text-[#5E6C84] sm:text-sm">
@@ -481,7 +481,7 @@ const BacklogPage = () => {
       </div>
 
       {/* Scrollable Content */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1 sm:space-y-6 sm:pr-2">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1 [touch-action:pan-y] sm:space-y-6 sm:pr-2">
         {/* Sprint Time Tracking */}
         <section className="overflow-hidden rounded-md border border-[#DFE1E6] bg-white">
           <div className="flex items-center justify-between gap-3 border-b bg-[#F4F5F7] p-3">
