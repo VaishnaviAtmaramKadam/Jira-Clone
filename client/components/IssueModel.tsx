@@ -118,6 +118,8 @@ const IssueModel: React.FC<IssueModelProps> = ({
   const { user, selectedProject } = useAuth();
 
   const [localIssue, setLocalIssue] = useState<any>(null);
+  const [isEditingTitleAndDesc, setIsEditingTitleAndDesc] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // Keep the open issue dialog in sync with project WebSocket updates.
   // Do not overwrite a user's in-progress title/description edit.
@@ -262,10 +264,8 @@ const IssueModel: React.FC<IssueModelProps> = ({
     height: number;
   } | null>(null);
 
-  const [isEditingTitleAndDesc, setIsEditingTitleAndDesc] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editDueDate, setEditDueDate] = useState("");
 
   // Delete Confirmation
