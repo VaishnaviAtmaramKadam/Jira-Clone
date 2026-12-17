@@ -481,7 +481,7 @@ const BacklogPage = () => {
       </div>
 
       {/* Scrollable Content */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1 [touch-action:pan-y] sm:space-y-6 sm:pr-2">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1 [touch-action:auto] sm:space-y-6 sm:pr-2">
         {/* Sprint Time Tracking */}
         <section className="overflow-hidden rounded-md border border-[#DFE1E6] bg-white">
           <div className="flex items-center justify-between gap-3 border-b bg-[#F4F5F7] p-3">
