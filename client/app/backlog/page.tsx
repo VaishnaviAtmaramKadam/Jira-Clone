@@ -361,7 +361,7 @@ const BacklogPage = () => {
   }
 
   return (
-    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 lg:p-6 md:h-auto md:min-h-screen">
+    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden p-3 sm:p-4 lg:p-6">
       {/* Breadcrumb and Header */}
       <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-6 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-xs text-[#5E6C84] sm:text-sm">
