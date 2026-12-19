@@ -25,6 +25,11 @@ public class GoogleAuthService {
         this.jwtService = jwtService;
     }
 
+    private boolean isTokenNotExpired(Object expiry) {
+        try { return expiry != null && Long.parseLong(String.valueOf(expiry)) > System.currentTimeMillis() / 1000L; }
+        catch (NumberFormatException ex) { return false; }
+    }
+
     public User loginWithGoogle(String credential) {
         if (credential == null || credential.isBlank() || googleClientId == null || googleClientId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google sign-in is not configured");
@@ -42,7 +47,8 @@ public class GoogleAuthService {
 
         if (claims == null
                 || !googleClientId.equals(claims.get("aud"))
-                || !"https://accounts.google.com".equals(claims.get("iss"))
+                || !( "https://accounts.google.com".equals(claims.get("iss")) || "accounts.google.com".equals(claims.get("iss")) )
+                || !isTokenNotExpired(claims.get("exp"))
                 || !"true".equalsIgnoreCase(String.valueOf(claims.get("email_verified")))
                 || claims.get("sub") == null
                 || claims.get("email") == null) {
