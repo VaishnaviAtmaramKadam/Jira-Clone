@@ -41,6 +41,14 @@ const Page = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Wake the Render backend while the user is entering login details.
+  // This request runs in the background and never blocks the login form.
+  useEffect(() => {
+    axiosInstance.get("/health", { timeout: 20000 }).catch(() => {
+      // The backend may still be starting up; login can proceed normally.
+    });
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
