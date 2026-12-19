@@ -111,6 +111,40 @@ const KanbanBoard = ({
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [filterAssignee, setFilterAssignee] = useState("ALL");
   const [filterDueDate, setFilterDueDate] = useState("");
+  const [projectMembers, setProjectMembers] = useState<any[]>([]);
+
+  // Load project member profiles so assignee filters display names instead of raw IDs.
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedProject?.id) {
+      setProjectMembers([]);
+      return;
+    }
+
+    axiosInstance
+      .get(`/api/projects/${selectedProject.id}`)
+      .then((res) => {
+        if (cancelled) return;
+        const members: any[] = [];
+        if (res.data?.owner) members.push(res.data.owner);
+        if (Array.isArray(res.data?.members)) {
+          res.data.members.forEach((member: any) => {
+            if (member?.id && !members.some((item) => String(item.id) === String(member.id))) {
+              members.push(member);
+            }
+          });
+        }
+        setProjectMembers(members);
+      })
+      .catch((err) => {
+        console.error("Failed to load project members for assignee filter", err);
+        if (!cancelled) setProjectMembers([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProject?.id]);
 
   const revokedProjectIdRef = useRef<string | null>(null);
 
@@ -536,11 +570,17 @@ const KanbanBoard = ({
             issue.assigneeId || issue.assignee?.id
           );
 
+          const member = projectMembers.find(
+            (item) => String(item.id) === id
+          );
           const name =
             issue.assignee?.name ||
             issue.assigneeName ||
+            member?.name ||
+            member?.displayName ||
+            member?.email ||
             issue.assignee?.email ||
-            id;
+            "Team member";
 
           return [id, { id, name }];
         })
