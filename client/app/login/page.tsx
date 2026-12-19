@@ -231,7 +231,7 @@ const Page = () => {
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             {!showForgotPassword && !isReactivateAccount && googleClientId && (
               <div className="mb-4 space-y-3">
-                <Button type="button" onClick={handleGoogleRedirect} disabled={isLoading} className="w-full bg-white text-[#172B4D] border border-[#DFE1E6] hover:bg-[#F4F5F7]">{isLoading ? "Connecting to Google..." : "Continue with Google"}</Button>
+                <Button type="button" onClick={handleGoogleRedirect} disabled={isLoading} className="w-full bg-white text-[#172B4D] border border-[#DFE1E6] hover:bg-[#F4F5F7]"><span className="flex items-center justify-center gap-2.5">{!isLoading && <svg aria-hidden="true" viewBox="0 0 48 48" className="h-[18px] w-[18px] shrink-0"><path fill="#4285F4" d="M43.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11a9.4 9.4 0 0 1-4.1 6.2v5.2h6.7c3.9-3.6 6-8.9 6-15.4Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.2c-1.8 1.2-4.1 2-6.8 2-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18l6.9-5.3Z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2Z"/></svg>}{isLoading ? "Connecting to Google..." : "Continue with Google"}</span></Button>
                 <div className="flex items-center gap-3 text-xs text-[#6B778C]"><div className="h-px flex-1 bg-[#DFE1E6]" /><span>or continue with email</span><div className="h-px flex-1 bg-[#DFE1E6]" /></div>
               </div>
             )}
