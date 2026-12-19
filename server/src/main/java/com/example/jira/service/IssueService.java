@@ -757,6 +757,24 @@ public class IssueService {
                 && issue.getAssigneeId().equalsIgnoreCase(actor.getEmail().trim());
     }
 
+    private boolean isAttachmentEditAuthorized(String actorId, Issue issue, Project project) {
+        if (actorId == null || actorId.isBlank()) return false;
+        User actor = userRepository != null && ObjectId.isValid(actorId)
+                ? userRepository.findById(new ObjectId(actorId)).orElse(null) : null;
+        if (actor != null && "ADMIN".equalsIgnoreCase(actor.getRole())) return true;
+        String actorEmail = actor != null && actor.getEmail() != null ? actor.getEmail().trim() : "";
+        boolean isAssignee = issue != null && issue.getAssigneeId() != null
+                && (issue.getAssigneeId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty() && issue.getAssigneeId().equalsIgnoreCase(actorEmail)));
+        boolean isProjectManager = project != null && project.getProjectManagerId() != null
+                && (project.getProjectManagerId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty() && project.getProjectManagerId().equalsIgnoreCase(actorEmail)));
+        boolean isProjectOwner = project != null && project.getOwnerId() != null
+                && (project.getOwnerId().equalsIgnoreCase(actorId)
+                || (!actorEmail.isEmpty() && project.getOwnerId().equalsIgnoreCase(actorEmail)));
+        return isAssignee || isProjectManager || isProjectOwner;
+    }
+
     private boolean canAccessAttachment(String actorId, Issue issue, Project project,
             Attachment attachment) {
         return isProjectAttachmentManagerOrMember(actorId, issue, project)
@@ -1439,8 +1457,8 @@ public class IssueService {
             throw new IllegalArgumentException("Attachment not found: " + attachmentId);
         }
 
-        if (!canAccessAttachment(actorId, issue, project, found)) {
-            throw new SecurityException("Forbidden: a non-member assignee can delete only attachments they uploaded");
+        if (!isAttachmentEditAuthorized(actorId, issue, project)) {
+            throw new SecurityException("Forbidden: only the issue assignee or project manager can delete attachments");
         }
 
         if (fileStorageService != null) {
