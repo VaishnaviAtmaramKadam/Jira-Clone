@@ -101,7 +101,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 z-10 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-red-600 px-0.5 text-[8px] font-semibold leading-none text-white shadow ring-1 ring-[#F4F5F7]">
+          <span className="absolute top-1 right-1 z-10 flex h-[11px] min-w-[11px] items-center justify-center rounded-full bg-red-600 px-0 text-[6px] font-medium leading-none text-white shadow-sm ring-1 ring-[#F4F5F7]">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
