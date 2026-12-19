@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import Script from "next/script";
 
 const Page = () => {
   const router = useRouter();
@@ -62,45 +61,36 @@ const Page = () => {
     }
   }, []);
 
-  const handleGoogleCredential = async (credential: string) => {
+  const handleGoogleRedirect = () => {
     if (isLoading) return;
-    setIsLoading(true);
     setError("");
     setSuccess("");
-    try {
-      const res = await axiosInstance.post("/api/users/google-login", { credential });
-      login(res.data);
-      router.push("/");
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.response?.data || "Google sign-in failed. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"}/api/users/google-oauth/start`;
   };
 
   useEffect(() => {
-    if (!googleClientId || showForgotPassword || isReactivateAccount) return;
-    const renderGoogleButton = () => {
-      const google = (window as any).google;
-      const container = document.getElementById("google-signin-button");
-      if (!google?.accounts?.id || !container) return;
-      container.innerHTML = "";
-      google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: (response: { credential: string }) => handleGoogleCredential(response.credential),
-      });
-      google.accounts.id.renderButton(container, {
-        theme: "outline",
-        size: "large",
-        shape: "rectangular",
-        text: "continue_with",
-        width: Math.min(container.clientWidth || 320, 360),
-      });
-    };
-    renderGoogleButton();
-    window.addEventListener("google-script-loaded", renderGoogleButton);
-    return () => window.removeEventListener("google-script-loaded", renderGoogleButton);
-  }, [googleClientId, isSignUp, showForgotPassword, isReactivateAccount]);
+    const params = new URLSearchParams(window.location.search);
+    const authCode = params.get("googleAuthCode");
+    const authError = params.get("googleAuthError");
+    if (authError) {
+      setError("Google sign-in could not be completed. Please try again.");
+      window.history.replaceState({}, "", "/login");
+      return;
+    }
+    if (!authCode) return;
+    setIsLoading(true);
+    axiosInstance.post("/api/users/google-oauth/exchange", { code: authCode })
+      .then((res) => {
+        login(res.data);
+        window.history.replaceState({}, "", "/login");
+        router.push("/");
+      })
+      .catch((err: any) => {
+        setError(err.response?.data?.message || "Google sign-in failed. Please try again.");
+        window.history.replaceState({}, "", "/login");
+      })
+      .finally(() => setIsLoading(false));
+  }, [login, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -194,7 +184,6 @@ const Page = () => {
 
   return (
     <>
-    <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={() => { const event = new Event("google-script-loaded"); window.dispatchEvent(event); }} />
     <main className="flex min-h-screen items-center justify-center overflow-y-auto bg-[#F4F5F7] px-3 py-8 sm:px-6 sm:py-10">
       <div className="w-full max-w-md space-y-5 sm:space-y-7">
         {/* Logo and Heading */}
@@ -241,7 +230,7 @@ const Page = () => {
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             {!showForgotPassword && !isReactivateAccount && googleClientId && (
               <div className="mb-4 space-y-3">
-                <div id="google-signin-button" className="flex min-h-10 justify-center" />
+                <Button type="button" onClick={handleGoogleRedirect} disabled={isLoading} className="w-full bg-white text-[#172B4D] border border-[#DFE1E6] hover:bg-[#F4F5F7]">{isLoading ? "Connecting to Google..." : "Continue with Google"}</Button>
                 <div className="flex items-center gap-3 text-xs text-[#6B778C]"><div className="h-px flex-1 bg-[#DFE1E6]" /><span>or continue with email</span><div className="h-px flex-1 bg-[#DFE1E6]" /></div>
               </div>
             )}
