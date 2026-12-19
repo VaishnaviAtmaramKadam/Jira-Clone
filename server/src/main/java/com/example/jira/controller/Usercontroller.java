@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 
 import com.example.jira.dto.ChangePasswordRequest;
 import com.example.jira.dto.LoginRequest;
+import com.example.jira.dto.GoogleLoginRequest;
+import com.example.jira.service.GoogleAuthService;
 import com.example.jira.dto.SignupRequest;
 import com.example.jira.dto.UpdateProfileRequest;
 import com.example.jira.dto.UserProfileResponse;
@@ -24,12 +26,15 @@ public class Usercontroller {
 
     private final UserService userService;
     private final PasswordResetService passwordResetService;
+    private final GoogleAuthService googleAuthService;
 
     public Usercontroller(
             UserService userService,
-            PasswordResetService passwordResetService) {
+            PasswordResetService passwordResetService,
+            GoogleAuthService googleAuthService) {
         this.userService = userService;
         this.passwordResetService = passwordResetService;
+        this.googleAuthService = googleAuthService;
     }
 
     // =========================
@@ -61,6 +66,11 @@ public class Usercontroller {
     @PostMapping("/login")
     public User login(@RequestBody LoginRequest loginRequest) {
         return userService.login(loginRequest);
+    }
+
+    @PostMapping("/google-login")
+    public User googleLogin(@RequestBody GoogleLoginRequest request) {
+        return googleAuthService.loginWithGoogle(request != null ? request.getCredential() : null);
     }
 
     // =========================
