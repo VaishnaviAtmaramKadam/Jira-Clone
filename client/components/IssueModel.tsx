@@ -1360,26 +1360,21 @@ const IssueModel: React.FC<IssueModelProps> = ({
     }
   };
 
-  const canManageAttachment = (att: any) => {
+  const canManageAttachment = (_att: any) => {
     if (!user) return false;
     const isProjectManager =
-      !!selectedProject?.ownerId &&
-      (selectedProject.ownerId === user.id ||
-        (user.email && selectedProject.ownerId.toLowerCase() === user.email.toLowerCase()));
+      (!!selectedProject?.projectManagerId &&
+        (selectedProject.projectManagerId === user.id ||
+          (user.email && selectedProject.projectManagerId.toLowerCase() === user.email.toLowerCase()))) ||
+      (!!selectedProject?.ownerId &&
+        (selectedProject.ownerId === user.id ||
+          (user.email && selectedProject.ownerId.toLowerCase() === user.email.toLowerCase())));
     const isAdmin = user.role?.toUpperCase() === "ADMIN";
-    const isProjectMember = !!selectedProject?.memberIds?.some((memberId) => typeof memberId === "string" && (memberId.toLowerCase() === user.id.toLowerCase() || (!!user.email && memberId.toLowerCase() === user.email.toLowerCase())));
-    if (isProjectManager || (isAdmin && (!selectedProject || isProjectMember))) return true;
-
     const isAssignee =
       !!localIssue?.assigneeId &&
       (localIssue.assigneeId === user.id ||
         (user.email && localIssue.assigneeId.toLowerCase() === user.email.toLowerCase()));
-    if (isAssignee) return true;
-
-    return (
-      att?.uploaderId === user.id ||
-      (user.email && att?.uploaderId?.toLowerCase() === user.email.toLowerCase())
-    );
+    return isProjectManager || isAssignee || isAdmin;
   };
 
   /* =====================
@@ -2326,6 +2321,9 @@ const IssueModel: React.FC<IssueModelProps> = ({
                             }}
                           >
                             {att.originalFilename}
+                          </p>
+                          <p className="text-[10px] text-[#6B778C] mt-0.5" title={att.id}>
+                            Attachment ID: {String(att.id || "").slice(0, 8).toUpperCase()}
                           </p>
                           <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
                             <span>{formatFileSize(att.fileSize)}</span>
