@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.jira.dto.UpdateProfileRequest;
 import com.example.jira.model.User;
 import com.example.jira.service.PasswordResetService;
+import com.example.jira.service.GoogleAuthService;
 import com.example.jira.service.UserService;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,12 +31,14 @@ class UsercontrollerTest {
     private UserService userService;
     @Mock
     private PasswordResetService passwordResetService;
+    @Mock
+    private GoogleAuthService googleAuthService;
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        Usercontroller controller = new Usercontroller(userService, passwordResetService);
+        Usercontroller controller = new Usercontroller(userService, passwordResetService, googleAuthService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
