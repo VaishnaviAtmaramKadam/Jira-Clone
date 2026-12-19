@@ -12,6 +12,8 @@ public interface UserRepository extends MongoRepository<User, ObjectId> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByGoogleId(String googleId);
+
     List<User> findByIdIn(List<ObjectId> ids);
 
 }
