@@ -659,7 +659,7 @@ const KanbanBoard = ({
         )}
 
         {/* Advanced Issue Filters */}
-        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
+        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-white p-3 [touch-action:pan-y]">
 
           <select
             value={filterPriority}
@@ -738,7 +738,7 @@ const KanbanBoard = ({
         </div>
 
         {/* Real-time status */}
-        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 [touch-action:pan-y]">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
 
             {isAccessRevoked &&
