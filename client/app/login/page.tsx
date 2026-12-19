@@ -78,6 +78,7 @@ const Page = () => {
       return;
     }
     if (!authCode) return;
+    window.history.replaceState({}, "", "/login");
     setIsLoading(true);
     axiosInstance.post("/api/users/google-oauth/exchange", { code: authCode })
       .then((res) => {
