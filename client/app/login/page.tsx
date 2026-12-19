@@ -80,21 +80,26 @@ const Page = () => {
 
   useEffect(() => {
     if (!googleClientId || showForgotPassword || isReactivateAccount) return;
-    const google = (window as any).google;
-    const container = document.getElementById("google-signin-button");
-    if (!google?.accounts?.id || !container) return;
-    container.innerHTML = "";
-    google.accounts.id.initialize({
-      client_id: googleClientId,
-      callback: (response: { credential: string }) => handleGoogleCredential(response.credential),
-    });
-    google.accounts.id.renderButton(container, {
-      theme: "outline",
-      size: "large",
-      shape: "rectangular",
-      text: "continue_with",
-      width: Math.min(container.clientWidth || 320, 360),
-    });
+    const renderGoogleButton = () => {
+      const google = (window as any).google;
+      const container = document.getElementById("google-signin-button");
+      if (!google?.accounts?.id || !container) return;
+      container.innerHTML = "";
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (response: { credential: string }) => handleGoogleCredential(response.credential),
+      });
+      google.accounts.id.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        shape: "rectangular",
+        text: "continue_with",
+        width: Math.min(container.clientWidth || 320, 360),
+      });
+    };
+    renderGoogleButton();
+    window.addEventListener("google-script-loaded", renderGoogleButton);
+    return () => window.removeEventListener("google-script-loaded", renderGoogleButton);
   }, [googleClientId, isSignUp, showForgotPassword, isReactivateAccount]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
