@@ -94,7 +94,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
           }
           setIsOpen((prev) => !prev);
         }}
-        className="relative flex h-8 w-8 items-center justify-center rounded-md text-[#42526E] hover:bg-[#EBECF0] hover:text-[#172B4D] transition-colors"
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DFE1E6] bg-white text-[#0052CC] shadow-sm transition-colors hover:border-[#B3D4FF] hover:bg-[#DEEBFF] hover:text-[#0747A6]"
         aria-label="Notifications"
         title="Notifications"
         aria-expanded={isOpen}
