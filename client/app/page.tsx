@@ -70,7 +70,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden p-3 pb-6 sm:p-4 sm:pb-8 md:min-h-screen md:h-auto md:overflow-x-hidden md:overflow-y-visible md:p-6">
+    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto p-3 pb-6 overscroll-y-contain sm:p-4 sm:pb-8 md:min-h-screen md:h-auto md:overflow-x-hidden md:overflow-y-auto md:p-6">
       {/* Page Header */}
       <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-6 sm:gap-4">
 
