@@ -147,6 +147,8 @@ const KanbanBoard = ({
   }, [selectedProject?.id]);
 
   const revokedProjectIdRef = useRef<string | null>(null);
+  const boardScrollRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; outsideBoard: boolean } | null>(null);
 
   const [isMounted, setIsMounted] = useState(false);
 
@@ -602,7 +604,40 @@ const KanbanBoard = ({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
+      <div
+        className="flex h-full min-h-0 min-w-0 flex-col"
+        onTouchStartCapture={(event) => {
+          const target = event.target as HTMLElement;
+          const interactive = target.closest(
+            "input, select, textarea, button, a, [role='button'], [contenteditable='true']"
+          );
+          const board = boardScrollRef.current;
+          touchStartRef.current = {
+            x: event.touches[0]?.clientX ?? 0,
+            y: event.touches[0]?.clientY ?? 0,
+            outsideBoard: Boolean(board && !board.contains(target) && !interactive),
+          };
+        }}
+        onTouchEndCapture={(event) => {
+          const start = touchStartRef.current;
+          touchStartRef.current = null;
+          if (!start?.outsideBoard || !boardScrollRef.current) return;
+
+          const touch = event.changedTouches[0];
+          if (!touch) return;
+          const deltaX = touch.clientX - start.x;
+          const deltaY = touch.clientY - start.y;
+
+          // A clear horizontal swipe from the filters/presence area scrolls
+          // the Kanban columns, while vertical gestures remain page scrolling.
+          if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+            boardScrollRef.current.scrollBy({
+              left: -deltaX,
+              behavior: "smooth",
+            });
+          }
+        }}
+      >
 
         {/* Blocked Transition Error */}
         {transitionError && (
@@ -746,6 +781,7 @@ const KanbanBoard = ({
           </div>
         ) : (
           <div
+            ref={boardScrollRef}
             className="flex w-full min-h-0 min-w-0 flex-1 items-start gap-3 overflow-x-auto pb-4 [touch-action:pan-x_pan-y] sm:grid sm:grid-cols-3 sm:overflow-x-visible"
             onWheel={(event) => {
               // Let vertical wheel gestures scroll the whole page even when the
