@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.bson.types.ObjectId;
 
@@ -60,8 +62,28 @@ public class NotificationController {
     public List<Map<String, Object>> getNotifications(
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         String userId = authenticateAndExtractUserId(authHeader);
+        List<Notification> userNotifications = notificationService.getNotificationsForUser(userId);
+
+        // Batch-load sender profiles once instead of querying MongoDB once per notification.
+        // This avoids an N+1 database-query pattern when a user has many notifications.
+        Set<ObjectId> actorIds = new HashSet<>();
+        for (Notification notification : userNotifications) {
+            String actorId = notification.getActorUserId();
+            if (actorId != null && ObjectId.isValid(actorId)) {
+                actorIds.add(new ObjectId(actorId));
+            }
+        }
+        Map<String, User> sendersById = new HashMap<>();
+        if (!actorIds.isEmpty()) {
+            for (User sender : userRepository.findAllById(actorIds)) {
+                if (sender.getId() != null) {
+                    sendersById.put(sender.getId().toString(), sender);
+                }
+            }
+        }
+
         List<Map<String, Object>> response = new ArrayList<>();
-        for (Notification notification : notificationService.getNotificationsForUser(userId)) {
+        for (Notification notification : userNotifications) {
             Map<String, Object> item = new HashMap<>();
             item.put("id", notification.getId());
             item.put("notificationId", notification.getNotificationId());
@@ -77,7 +99,7 @@ public class NotificationController {
             String senderAvatar = null;
             String actorId = notification.getActorUserId();
             if (actorId != null && ObjectId.isValid(actorId)) {
-                User sender = userRepository.findById(new ObjectId(actorId)).orElse(null);
+                User sender = sendersById.get(actorId);
                 if (sender != null) {
                     senderName = sender.getName() != null && !sender.getName().isBlank() ? sender.getName() : "Team member";
                     senderAvatar = sender.getAvatar();
