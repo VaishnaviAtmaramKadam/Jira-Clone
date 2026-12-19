@@ -183,6 +183,8 @@ export default function Home() {
             variant="outline"
             size="sm"
             onClick={() => setOnlyMyIssues((prev) => !prev)}
+            aria-label="Show only assigned issues"
+            title="Only show issues assigned to your account"
             aria-pressed={onlyMyIssues}
             className={`h-8 rounded-full border-dashed text-xs ${
               onlyMyIssues
@@ -190,13 +192,15 @@ export default function Home() {
                 : "bg-transparent"
             }`}
           >
-            Only My Issues
+            Assigned to Me
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={() => setRecentlyUpdated((prev) => !prev)}
+            aria-label="Sort by latest update"
+            title="Show recently updated issues first"
             aria-pressed={recentlyUpdated}
             className={`h-8 rounded-full border-dashed text-xs ${
               recentlyUpdated
@@ -204,8 +208,9 @@ export default function Home() {
                 : "bg-transparent"
             }`}
           >
-            Recently Updated
+            Recent Updates First
           </Button>
+          <span className="text-xs text-[#6B778C]">Quick board filters</span>
         </div>
       </div>
 
