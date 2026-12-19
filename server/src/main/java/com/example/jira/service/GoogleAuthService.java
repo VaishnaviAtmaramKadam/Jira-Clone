@@ -51,8 +51,8 @@ public class GoogleAuthService {
 
         String googleId = String.valueOf(claims.get("sub"));
         String email = String.valueOf(claims.get("email")).trim().toLowerCase();
-        String name = String.valueOf(claims.getOrDefault("name", email));
-        String picture = String.valueOf(claims.getOrDefault("picture", ""));
+        String name = claims.get("name") != null ? String.valueOf(claims.get("name")) : email;
+        String picture = claims.get("picture") != null ? String.valueOf(claims.get("picture")) : "";
 
         User user = userRepository.findByGoogleId(googleId).orElseGet(() -> {
             User existing = userRepository.findByEmail(email).orElse(null);
