@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import Script from "next/script";
 
 const Page = () => {
   const router = useRouter();
@@ -40,6 +41,7 @@ const Page = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   // Wake the Render backend while the user is entering login details.
   // This request runs in the background and never blocks the login form.
@@ -59,6 +61,41 @@ const Page = () => {
       setSuccess("Your account has been deactivated. You can reactivate it here whenever you are ready.");
     }
   }, []);
+
+  const handleGoogleCredential = async (credential: string) => {
+    if (isLoading) return;
+    setIsLoading(true);
+    setError("");
+    setSuccess("");
+    try {
+      const res = await axiosInstance.post("/api/users/google-login", { credential });
+      login(res.data);
+      router.push("/");
+    } catch (err: any) {
+      setError(err.response?.data?.message || err.response?.data || "Google sign-in failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!googleClientId || showForgotPassword || isReactivateAccount) return;
+    const google = (window as any).google;
+    const container = document.getElementById("google-signin-button");
+    if (!google?.accounts?.id || !container) return;
+    container.innerHTML = "";
+    google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: (response: { credential: string }) => handleGoogleCredential(response.credential),
+    });
+    google.accounts.id.renderButton(container, {
+      theme: "outline",
+      size: "large",
+      shape: "rectangular",
+      text: "continue_with",
+      width: Math.min(container.clientWidth || 320, 360),
+    });
+  }, [googleClientId, isSignUp, showForgotPassword, isReactivateAccount]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -151,6 +188,8 @@ const Page = () => {
   };
 
   return (
+    <>
+    <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={() => { const event = new Event("google-script-loaded"); window.dispatchEvent(event); }} />
     <main className="flex min-h-screen items-center justify-center overflow-y-auto bg-[#F4F5F7] px-3 py-8 sm:px-6 sm:py-10">
       <div className="w-full max-w-md space-y-5 sm:space-y-7">
         {/* Logo and Heading */}
@@ -195,6 +234,12 @@ const Page = () => {
           </CardHeader>
 
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+            {!showForgotPassword && !isReactivateAccount && googleClientId && (
+              <div className="mb-4 space-y-3">
+                <div id="google-signin-button" className="flex min-h-10 justify-center" />
+                <div className="flex items-center gap-3 text-xs text-[#6B778C]"><div className="h-px flex-1 bg-[#DFE1E6]" /><span>or continue with email</span><div className="h-px flex-1 bg-[#DFE1E6]" /></div>
+              </div>
+            )}
             {/* Error Message */}
             {error && (
               <div
