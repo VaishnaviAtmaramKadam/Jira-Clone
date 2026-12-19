@@ -1,6 +1,14 @@
 package com.example.jira.controller;
 
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
+import jakarta.servlet.http.HttpSession;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +35,12 @@ public class Usercontroller {
     private final UserService userService;
     private final PasswordResetService passwordResetService;
     private final GoogleAuthService googleAuthService;
+    private final RestClient googleRestClient = RestClient.create();
+    private final Map<String, User> pendingGoogleUsers = new ConcurrentHashMap<>();
+    @Value("${google.client-id:}") private String googleClientId;
+    @Value("${google.client-secret:}") private String googleClientSecret;
+    @Value("${google.redirect-uri:https://jira-clone-backend-kryj.onrender.com/api/users/google-oauth/callback}") private String googleRedirectUri;
+    @Value("${app.frontend-url:https://jira-clone-rho-amber.vercel.app}") private String frontendUrl;
 
     public Usercontroller(
             UserService userService,
@@ -72,6 +86,55 @@ public class Usercontroller {
     public User googleLogin(@RequestBody GoogleLoginRequest request) {
         return googleAuthService.loginWithGoogle(request != null ? request.getCredential() : null);
     }
+
+    @GetMapping("/google-oauth/start")
+    public ResponseEntity<Void> startGoogleOAuth(HttpSession session) {
+        if (googleClientId == null || googleClientId.isBlank() || googleClientSecret == null || googleClientSecret.isBlank())
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        String state = UUID.randomUUID().toString();
+        session.setAttribute("googleOAuthState", state);
+        String url = "https://accounts.google.com/o/oauth2/v2/auth?client_id="
+                + URLEncoder.encode(googleClientId, StandardCharsets.UTF_8)
+                + "&redirect_uri=" + URLEncoder.encode(googleRedirectUri, StandardCharsets.UTF_8)
+                + "&response_type=code&scope=" + URLEncoder.encode("openid email profile", StandardCharsets.UTF_8)
+                + "&state=" + URLEncoder.encode(state, StandardCharsets.UTF_8) + "&prompt=select_account";
+        return ResponseEntity.status(HttpStatus.FOUND).header("Location", url).build();
+    }
+
+    @GetMapping("/google-oauth/callback")
+    public ResponseEntity<Void> googleOAuthCallback(@RequestParam(required=false) String code,
+            @RequestParam(required=false) String state, @RequestParam(required=false) String error, HttpSession session) {
+        Object expectedState = session.getAttribute("googleOAuthState");
+        session.removeAttribute("googleOAuthState");
+        if (error != null || code == null || expectedState == null || !expectedState.equals(state))
+            return ResponseEntity.status(HttpStatus.FOUND).header("Location", frontendUrl + "/login?googleAuthError=1").build();
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String,Object> tokenResponse = googleRestClient.post().uri("https://oauth2.googleapis.com/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body("code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
+                    + "&client_id=" + URLEncoder.encode(googleClientId, StandardCharsets.UTF_8)
+                    + "&client_secret=" + URLEncoder.encode(googleClientSecret, StandardCharsets.UTF_8)
+                    + "&redirect_uri=" + URLEncoder.encode(googleRedirectUri, StandardCharsets.UTF_8)
+                    + "&grant_type=authorization_code").retrieve().body(Map.class);
+            String idToken = tokenResponse == null ? null : String.valueOf(tokenResponse.get("id_token"));
+            User user = googleAuthService.loginWithGoogle(idToken);
+            String exchangeCode = UUID.randomUUID().toString();
+            pendingGoogleUsers.put(exchangeCode, user);
+            return ResponseEntity.status(HttpStatus.FOUND).header("Location", frontendUrl + "/login?googleAuthCode=" + exchangeCode).build();
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.FOUND).header("Location", frontendUrl + "/login?googleAuthError=1").build();
+        }
+    }
+
+    @PostMapping("/google-oauth/exchange")
+    public ResponseEntity<User> exchangeGoogleOAuthCode(@RequestBody Map<String,String> request) {
+        String code = request == null ? null : request.get("code");
+        User user = code == null ? null : pendingGoogleUsers.remove(code);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(user);
+    }
+
 
     // =========================
     // GET CURRENT USER (/me)
