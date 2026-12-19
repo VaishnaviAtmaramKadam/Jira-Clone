@@ -608,14 +608,12 @@ const KanbanBoard = ({
         className="flex h-full min-h-0 min-w-0 flex-col"
         onTouchStartCapture={(event) => {
           const target = event.target as HTMLElement;
-          const interactive = target.closest(
-            "input, select, textarea, button, a, [role='button'], [contenteditable='true']"
-          );
+          const swipeZone = target.closest("[data-kanban-swipe-zone]");
           const board = boardScrollRef.current;
           touchStartRef.current = {
             x: event.touches[0]?.clientX ?? 0,
             y: event.touches[0]?.clientY ?? 0,
-            outsideBoard: Boolean(board && !board.contains(target) && !interactive),
+            outsideBoard: Boolean(swipeZone && board),
           };
         }}
         onTouchEndCapture={(event) => {
@@ -661,7 +659,7 @@ const KanbanBoard = ({
         )}
 
         {/* Advanced Issue Filters */}
-        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
+        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
 
           <select
             value={filterPriority}
@@ -740,7 +738,7 @@ const KanbanBoard = ({
         </div>
 
         {/* Real-time status */}
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div data-kanban-swipe-zone className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
 
             {isAccessRevoked &&
