@@ -8,13 +8,12 @@ Managing project tasks through separate documents or messages can make it diffic
 
 This project was developed as part of full-stack web development internship work.
 
-## Live Demo and Source Code
+## Live Application and Source Code
 
 - **Live Application:** https://jira-clone-rho-amber.vercel.app
-- **Backend API:** https://jira-clone-backend-kryj.onrender.com
 - **GitHub Repository:** https://github.com/VaishnaviAtmaramKadam/Jira-Clone
 
-> Note: The backend is hosted on a free service and may take some time to start after being inactive.
+The frontend is deployed on Vercel and the backend is hosted on Render. The backend may take some time to respond after being inactive on its free hosting plan.
 
 ## Technology Stack
 
@@ -61,60 +60,6 @@ Jira-Clone/
 ├── server/          # Backend application
 └── README.md        # Project documentation
 ```
-
-## Installation and Setup
-
-### Prerequisites
-
-Install the following before running the project locally:
-
-- Node.js and npm
-- Java JDK 17 or the version required by the backend
-- Git
-
-You also need the project's database and other service configuration values. Keep private credentials in local environment configuration; do not commit secrets to GitHub.
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/VaishnaviAtmaramKadam/Jira-Clone.git
-cd Jira-Clone
-```
-
-### 2. Start the Backend
-
-Open a terminal and run:
-
-```bash
-cd server
-./mvnw spring-boot:run
-```
-
-On Windows:
-
-```cmd
-mvnw.cmd spring-boot:run
-```
-
-Configure the backend's required database and service settings before starting it.
-
-### 3. Start the Frontend
-
-Open another terminal:
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
-Configure the frontend environment variables required by the project, including the backend URL and Google sign-in client ID if using that feature.
-
-### 4. Open the Application
-
-Visit:
-
-http://localhost:3000
 
 ## Screenshots and Demo
 
