@@ -64,36 +64,299 @@ Jira-Clone/
 
 ## Screenshots and Demo
 
-The screenshots below showcase the main screens and workflows of the application. Open the live application to explore the complete experience.
+The screenshots below are taken from the project report and show the application's screens and workflows.
 
-### Project and Team
-- Project team list
-- Project details and issue overview
+### Screenshot 01
 
-### Issue Tracking
-- Kanban board
-- Issue details and editing
-- Task assignment
-- Parent task and subtask views
+![Jira Clone Screenshot 01](screenshots/screenshot_01.png)
 
-### Backlog and Sprint Management
-- Backlog view
-- Sprint view and task board
+### Screenshot 02
 
-### Time Tracking
-- Worklog list
-- Worklog entry form
+![Jira Clone Screenshot 02](screenshots/screenshot_02.png)
 
-### User Profile and Notifications
-- User profile
-- Account security
-- Notification settings
-- In-app notifications and email notification examples
+### Screenshot 03
 
-### Attachments
-- Task attachment preview
+![Jira Clone Screenshot 03](screenshots/screenshot_03.png)
 
-> To display the images in this README, add the extracted report screenshots to the repository's `screenshots/` folder and use Markdown image links with their filenames. The screenshots ZIP and ready-to-use gallery Markdown were prepared separately.
+### Screenshot 04
+
+![Jira Clone Screenshot 04](screenshots/screenshot_04.png)
+
+### Screenshot 05
+
+![Jira Clone Screenshot 05](screenshots/screenshot_05.png)
+
+### Screenshot 06
+
+![Jira Clone Screenshot 06](screenshots/screenshot_06.png)
+
+### Screenshot 07
+
+![Jira Clone Screenshot 07](screenshots/screenshot_07.png)
+
+### Screenshot 08
+
+![Jira Clone Screenshot 08](screenshots/screenshot_08.png)
+
+### Screenshot 09
+
+![Jira Clone Screenshot 09](screenshots/screenshot_09.png)
+
+### Screenshot 10
+
+![Jira Clone Screenshot 10](screenshots/screenshot_10.png)
+
+### Screenshot 11
+
+![Jira Clone Screenshot 11](screenshots/screenshot_11.png)
+
+### Screenshot 12
+
+![Jira Clone Screenshot 12](screenshots/screenshot_12.png)
+
+### Screenshot 13
+
+![Jira Clone Screenshot 13](screenshots/screenshot_13.png)
+
+### Screenshot 14
+
+![Jira Clone Screenshot 14](screenshots/screenshot_14.png)
+
+### Screenshot 15
+
+![Jira Clone Screenshot 15](screenshots/screenshot_15.png)
+
+### Screenshot 16
+
+![Jira Clone Screenshot 16](screenshots/screenshot_16.png)
+
+### Screenshot 17
+
+![Jira Clone Screenshot 17](screenshots/screenshot_17.png)
+
+### Screenshot 18
+
+![Jira Clone Screenshot 18](screenshots/screenshot_18.png)
+
+### Screenshot 19
+
+![Jira Clone Screenshot 19](screenshots/screenshot_19.png)
+
+### Screenshot 20
+
+![Jira Clone Screenshot 20](screenshots/screenshot_20.png)
+
+### Screenshot 21
+
+![Jira Clone Screenshot 21](screenshots/screenshot_21.png)
+
+### Screenshot 22
+
+![Jira Clone Screenshot 22](screenshots/screenshot_22.png)
+
+### Screenshot 23
+
+![Jira Clone Screenshot 23](screenshots/screenshot_23.png)
+
+### Screenshot 24
+
+![Jira Clone Screenshot 24](screenshots/screenshot_24.png)
+
+### Screenshot 25
+
+![Jira Clone Screenshot 25](screenshots/screenshot_25.png)
+
+### Screenshot 26
+
+![Jira Clone Screenshot 26](screenshots/screenshot_26.png)
+
+### Screenshot 27
+
+![Jira Clone Screenshot 27](screenshots/screenshot_27.png)
+
+### Screenshot 28
+
+![Jira Clone Screenshot 28](screenshots/screenshot_28.png)
+
+### Screenshot 29
+
+![Jira Clone Screenshot 29](screenshots/screenshot_29.png)
+
+### Screenshot 30
+
+![Jira Clone Screenshot 30](screenshots/screenshot_30.png)
+
+### Screenshot 31
+
+![Jira Clone Screenshot 31](screenshots/screenshot_31.png)
+
+### Screenshot 32
+
+![Jira Clone Screenshot 32](screenshots/screenshot_32.png)
+
+### Screenshot 33
+
+![Jira Clone Screenshot 33](screenshots/screenshot_33.png)
+
+### Screenshot 34
+
+![Jira Clone Screenshot 34](screenshots/screenshot_34.png)
+
+### Screenshot 35
+
+![Jira Clone Screenshot 35](screenshots/screenshot_35.png)
+
+### Screenshot 36
+
+![Jira Clone Screenshot 36](screenshots/screenshot_36.png)
+
+### Screenshot 37
+
+![Jira Clone Screenshot 37](screenshots/screenshot_37.png)
+
+### Screenshot 38
+
+![Jira Clone Screenshot 38](screenshots/screenshot_38.png)
+
+### Screenshot 39
+
+![Jira Clone Screenshot 39](screenshots/screenshot_39.png)
+
+### Screenshot 40
+
+![Jira Clone Screenshot 40](screenshots/screenshot_40.png)
+
+### Screenshot 41
+
+![Jira Clone Screenshot 41](screenshots/screenshot_41.png)
+
+### Screenshot 42
+
+![Jira Clone Screenshot 42](screenshots/screenshot_42.png)
+
+### Screenshot 43
+
+![Jira Clone Screenshot 43](screenshots/screenshot_43.png)
+
+### Screenshot 44
+
+![Jira Clone Screenshot 44](screenshots/screenshot_44.png)
+
+### Screenshot 45
+
+![Jira Clone Screenshot 45](screenshots/screenshot_45.png)
+
+### Screenshot 46
+
+![Jira Clone Screenshot 46](screenshots/screenshot_46.png)
+
+### Screenshot 47
+
+![Jira Clone Screenshot 47](screenshots/screenshot_47.png)
+
+### Screenshot 48
+
+![Jira Clone Screenshot 48](screenshots/screenshot_48.png)
+
+### Screenshot 49
+
+![Jira Clone Screenshot 49](screenshots/screenshot_49.png)
+
+### Screenshot 50
+
+![Jira Clone Screenshot 50](screenshots/screenshot_50.png)
+
+### Screenshot 51
+
+![Jira Clone Screenshot 51](screenshots/screenshot_51.png)
+
+### Screenshot 52
+
+![Jira Clone Screenshot 52](screenshots/screenshot_52.png)
+
+### Screenshot 53
+
+![Jira Clone Screenshot 53](screenshots/screenshot_53.png)
+
+### Screenshot 54
+
+![Jira Clone Screenshot 54](screenshots/screenshot_54.png)
+
+### Screenshot 55
+
+![Jira Clone Screenshot 55](screenshots/screenshot_55.png)
+
+### Screenshot 56
+
+![Jira Clone Screenshot 56](screenshots/screenshot_56.png)
+
+### Screenshot 57
+
+![Jira Clone Screenshot 57](screenshots/screenshot_57.png)
+
+### Screenshot 58
+
+![Jira Clone Screenshot 58](screenshots/screenshot_58.png)
+
+### Screenshot 59
+
+![Jira Clone Screenshot 59](screenshots/screenshot_59.png)
+
+### Screenshot 60
+
+![Jira Clone Screenshot 60](screenshots/screenshot_60.png)
+
+### Screenshot 61
+
+![Jira Clone Screenshot 61](screenshots/screenshot_61.png)
+
+### Screenshot 62
+
+![Jira Clone Screenshot 62](screenshots/screenshot_62.png)
+
+### Screenshot 63
+
+![Jira Clone Screenshot 63](screenshots/screenshot_63.png)
+
+### Screenshot 64
+
+![Jira Clone Screenshot 64](screenshots/screenshot_64.png)
+
+### Screenshot 65
+
+![Jira Clone Screenshot 65](screenshots/screenshot_65.png)
+
+### Screenshot 66
+
+![Jira Clone Screenshot 66](screenshots/screenshot_66.png)
+
+### Screenshot 67
+
+![Jira Clone Screenshot 67](screenshots/screenshot_67.png)
+
+### Screenshot 68
+
+![Jira Clone Screenshot 68](screenshots/screenshot_68.png)
+
+### Screenshot 69
+
+![Jira Clone Screenshot 69](screenshots/screenshot_69.png)
+
+### Screenshot 70
+
+![Jira Clone Screenshot 70](screenshots/screenshot_70.png)
+
+### Screenshot 71
+
+![Jira Clone Screenshot 71](screenshots/screenshot_71.png)
+
+### Screenshot 72
+
+![Jira Clone Screenshot 72](screenshots/screenshot_72.png)
+
+### Screenshot 73
+
+![Jira Clone Screenshot 73](screenshots/screenshot_73.png)
 
 ## Future Improvements
 
