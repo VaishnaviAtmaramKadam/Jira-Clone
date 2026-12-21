@@ -58,12 +58,42 @@ flowchart TD
 Jira-Clone/
 ├── client/          # Frontend application
 ├── server/          # Backend application
+├── screenshots/     # Application screenshots for this README
 └── README.md        # Project documentation
 ```
 
 ## Screenshots and Demo
 
-Visit the [Live Application](https://jira-clone-rho-amber.vercel.app) to explore the interface and project workflow. Screenshots or a walkthrough video can be added here when available.
+The screenshots below showcase the main screens and workflows of the application. Open the live application to explore the complete experience.
+
+### Project and Team
+- Project team list
+- Project details and issue overview
+
+### Issue Tracking
+- Kanban board
+- Issue details and editing
+- Task assignment
+- Parent task and subtask views
+
+### Backlog and Sprint Management
+- Backlog view
+- Sprint view and task board
+
+### Time Tracking
+- Worklog list
+- Worklog entry form
+
+### User Profile and Notifications
+- User profile
+- Account security
+- Notification settings
+- In-app notifications and email notification examples
+
+### Attachments
+- Task attachment preview
+
+> To display the images in this README, add the extracted report screenshots to the repository's `screenshots/` folder and use Markdown image links with their filenames. The screenshots ZIP and ready-to-use gallery Markdown were prepared separately.
 
 ## Future Improvements
 
